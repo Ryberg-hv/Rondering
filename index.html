@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A1446">
+<meta name="description" content="Rondering – dokumentation av bevakningsronder och avvikelser">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rondering">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Rondering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-column phone app (max 520px), sticky header, large stacked controls for night use */
+:root{
+  --bg:#0A1446; --surface:#141E69; --raised:#1E2B88; --line:#33419E;
+  --gold:#FFB400; --bronze:#C08226; --mist:#E1EBF0; --cream:#FFFAD7; --muted:#A9B5D8;
+  --ok:#43D18F; --bad:#FF6F6F; --warn:#FF9F45;
+  --font:'Jost','Futura','Avenir Next','Century Gothic',system-ui,sans-serif;
+  --r:16px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--mist);font-family:var(--font);font-size:18px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px;display:flex;flex-direction:column;gap:20px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:520px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand b{font-size:20px;font-weight:700;letter-spacing:.02em}
+.brand small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{width:36px;height:36px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent)}
+.chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+.chip.gold{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.chip svg{width:14px;height:14px}
+h1{font-size:30px;line-height:1.15;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:8px 0 0;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;padding:14px 18px;border-radius:var(--r);border:2px solid transparent;font-size:20px;font-weight:600;cursor:pointer;text-align:center;line-height:1.2}
+.btn svg{width:26px;height:26px;flex:none}
+.btn:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--gold);color:var(--bg)}
+.btn-primary:active{background:#E6A200}
+.btn-sec{background:var(--surface);color:var(--mist);border-color:var(--line)}
+.btn-sec:active{background:var(--raised)}
+.btn-pause{background:transparent;color:var(--gold);border-color:var(--bronze)}
+.btn-danger{background:transparent;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 60%,transparent)}
+.btn-ghost{background:transparent;color:var(--muted);min-height:52px;font-size:18px;font-weight:500}
+.btn-big{min-height:84px;font-size:24px}
+.btn-small{min-height:44px;width:auto;font-size:16px;padding:8px 14px;border-radius:12px}
+.btn-user{justify-content:space-between;background:var(--surface);border-color:var(--line);color:var(--mist);font-size:24px;letter-spacing:.12em;min-height:72px;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px}
+.card.hero{background:var(--raised);border-color:var(--gold)}
+.bigtime{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--cream)}
+.banner{border-radius:var(--r);padding:14px 16px;display:flex;gap:12px;align-items:flex-start;font-size:17px}
+.banner svg{width:26px;height:26px;flex:none;margin-top:1px}
+.banner.warn{background:color-mix(in srgb,var(--warn) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 60%,transparent);color:var(--cream)}
+.banner.bad{background:color-mix(in srgb,var(--bad) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--bad) 60%,transparent);color:var(--cream)}
+.banner.info{background:var(--surface);border:1px solid var(--line)}
+.banner.ok{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 55%,transparent);color:var(--cream)}
+.banner b{display:block}
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px;background:var(--surface)}
+.li+.li{border-top:1px solid var(--line)}
+.li .t{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--cream)}
+.li .n{min-width:0}
+.li .n b{display:block;font-size:19px}
+.li .n span{display:block;font-size:14px;color:var(--muted)}
+.li .n .chip{margin-top:6px}
+.progress{display:flex;gap:4px}
+.progress i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.progress i.ok{background:var(--ok)}.progress i.missed{background:var(--bad)}.progress i.cur{background:var(--gold)}
+.eyebrow{font-size:14px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:600}
+.instr{background:var(--cream);color:var(--bg);border-radius:12px;padding:14px 16px;font-size:19px;font-weight:500}
+.instr small{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--bronze);margin-bottom:4px}
+.q{font-size:24px;font-weight:600;color:var(--cream)}
+.done-line{display:flex;gap:10px;align-items:center;color:var(--ok);font-weight:600}
+.done-line svg{width:26px;height:26px}
+.pts{display:flex;flex-direction:column;gap:6px;font-size:17px}
+.pts div{display:flex;gap:10px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line);flex:none}
+.dot.ok{background:var(--ok)}.dot.missed{background:var(--bad)}.dot.cur{background:var(--gold)}
+details summary{cursor:pointer;color:var(--muted);font-size:17px;padding:6px 0}
+.pin-dots{display:flex;gap:14px;justify-content:center;padding:8px 0}
+.pin-dots i{width:20px;height:20px;border-radius:50%;border:2px solid var(--gold)}
+.pin-dots i.f{background:var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad .btn{min-height:76px;font-size:32px;font-variant-numeric:tabular-nums}
+.pad .btn.fn{font-size:18px}
+.uname{font-size:28px;letter-spacing:.14em;font-weight:700;color:var(--gold);text-align:center;font-variant-numeric:tabular-nums}
+.err{color:var(--bad);text-align:center;font-weight:600;min-height:1.4em}
+.back{align-self:flex-start;background:none;border:0;color:var(--muted);font-size:17px;padding:6px 0;cursor:pointer;display:flex;gap:6px;align-items:center}
+.back svg{width:20px;height:20px}
+label.lbl,span.lbl,.lbl{font-size:15px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+textarea{width:100%;min-height:110px;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical;font-size:18px}
+textarea:focus{outline:none;border-color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.opt{min-height:52px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:17px;font-weight:500;cursor:pointer}
+.opt[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--surface));color:var(--cream)}
+.level{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.level .opt{min-height:72px;font-size:19px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.level .opt span{font-size:13px;font-weight:400;color:var(--muted)}
+.viewfinder{position:relative;aspect-ratio:1;max-width:100%;width:260px;margin:0 auto;border-radius:20px;background:#050B2A;overflow:hidden}
+.viewfinder::before,.viewfinder::after{content:"";position:absolute;inset:18px;border:4px solid var(--gold);border-radius:12px;clip-path:polygon(0 0,28% 0,28% 6px,6px 6px,6px 28%,0 28%,0 0,100% 0,100% 28%,calc(100% - 6px) 28%,calc(100% - 6px) 6px,72% 6px,72% 0,100% 0,100% 100%,72% 100%,72% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 72%,100% 72%,100% 100%,0 100%,0 72%,6px 72%,6px calc(100% - 6px),28% calc(100% - 6px),28% 100%,0 100%)}
+.viewfinder .scan{position:absolute;left:30px;right:30px;height:3px;background:var(--gold);box-shadow:0 0 14px var(--gold);top:30px;animation:sweep 2.2s ease-in-out infinite alternate}
+.viewfinder p{position:absolute;inset:auto 0 50% 0;transform:translateY(50%);text-align:center;font-size:15px;color:var(--muted);padding:0 40px}
+@keyframes sweep{to{top:calc(100% - 33px)}}
+@media (prefers-reduced-motion:reduce){.viewfinder .scan{animation:none;top:50%}}
+.test{border:2px dashed var(--bronze);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.test h3{margin:0;font-size:15px;text-transform:uppercase;letter-spacing:.12em;color:var(--bronze)}
+.test table{border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+.test td{padding:2px 16px 2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:17px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums;min-width:0}
+.tl{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:6px}
+.tl div{position:relative;padding:0 0 12px 18px;font-size:16px}
+.tl div::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.tl div.ok::before{background:var(--ok)}.tl div.bad::before{background:var(--bad)}.tl div.warn::before{background:var(--warn)}.tl div.gold::before{background:var(--gold)}
+.tl time{font-weight:700;color:var(--cream);font-variant-numeric:tabular-nums;margin-right:8px}
+.tl em{font-style:normal;color:var(--muted);font-size:14px;margin-left:6px;letter-spacing:.06em}
+.dev{border-left:6px solid var(--warn)}
+.dev.info{border-left-color:var(--muted)}
+.dev .meta{font-size:14px;color:var(--muted)}
+.photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.photo-ph{border:1px dashed var(--line);border-radius:12px;padding:12px;color:var(--muted);font-size:15px}
+.filebtn{position:relative}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--cream);color:var(--bg);font-weight:600;padding:12px 20px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:20;max-width:calc(100% - 32px);text-align:center}
+.sign{font-variant-numeric:tabular-nums;letter-spacing:.08em;font-weight:700;color:var(--gold)}
+.locknote{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--muted)}
+.locknote svg{width:18px;height:18px;flex:none}
+</style>
+
+<style>
+[hidden]{display:none!important}
+header.top{top:0!important;padding-top:env(safe-area-inset-top,0px)}
+.chip.warn{font-family:inherit}
+/* Tillägg v2: bred layout för administration, formulär, rutor, etiketter */
+body.wide .wrap, body.wide header.top .in{max-width:960px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select{width:100%;min-height:52px;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 14px;font-size:18px;color:var(--mist)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--gold);flex:none}
+.field{display:flex;flex-direction:column;gap:6px}
+.ro{background:transparent;border:2px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:18px;color:var(--cream)}
+.sec{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.sec>h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+.auto{font-size:15px;color:var(--muted);border-left:3px solid var(--gold);padding-left:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;min-height:96px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);cursor:pointer;text-align:left;font-size:18px;font-weight:600}
+.tile svg{width:26px;height:26px;color:var(--gold)}
+.tile small{font-size:14px;font-weight:500;color:var(--muted)}
+.tile:active{background:var(--raised)}
+.li.click{cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.vrow{display:flex;flex-direction:column;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.vrow .hd{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.vrow .hd b{font-size:19px}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inline>input,.inline>select{flex:1;min-width:120px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+.days{display:flex;gap:8px;flex-wrap:wrap}
+.days .opt{min-width:58px;text-align:center}
+.cbrow{display:flex;gap:12px;align-items:center;padding:10px 0;font-size:18px;cursor:pointer}
+.notif{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.notif .app{width:32px;height:32px;flex:none}
+.notif b{display:block;font-size:14px;color:var(--muted);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(5,11,42,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30}
+.modal .box{background:var(--raised);border:2px solid var(--gold);border-radius:20px;padding:22px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:14px}
+.fieldlist{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:10px 16px;font-size:17px}
+.fieldlist dt{color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.08em;padding-top:2px}
+.fieldlist dd{margin:0;white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
+@media (max-width:480px){.fieldlist{grid-template-columns:1fr;gap:2px}.fieldlist dd{margin-bottom:10px}}
+.posgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:240px}
+.posgrid button{height:30px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:13px;cursor:pointer}
+.posgrid button.on{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:700}
+.posgrid button.used{background:transparent;opacity:.45}
+.qrbox{background:#fff;border-radius:16px;padding:14px;width:260px;max-width:100%;margin:0 auto}
+.qrbox svg{display:block;width:100%;height:auto}
+video.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Etikettark A4 3×8, 70 × 37,125 mm, utan marginaler */
+.sheet-prev{overflow:auto;border-radius:12px;background:#fff;max-width:100%}
+.sheet-prev .sheet{zoom:.5}
+@media (max-width:560px){.sheet-prev .sheet{zoom:.42}}
+.sheet{width:210mm;height:297mm;display:grid;grid-template-columns:repeat(3,70mm);grid-template-rows:repeat(8,37.125mm);background:#fff;color:#000;overflow:hidden}
+.sheet+.sheet{margin-top:6mm}
+.lab{box-sizing:border-box;padding:5mm;display:flex;gap:3mm;align-items:center;overflow:hidden;font-family:var(--font);color:#000;line-height:1.15}
+.lab.edge{outline:.2mm dashed #999;outline-offset:-.1mm}
+.lab .code svg{display:block}
+.lab.qr .code{width:26mm;height:26mm;flex:none}
+.lab.qr .code svg{width:26mm;height:26mm}
+.lab .txt{display:flex;flex-direction:column;gap:.8mm;min-width:0}
+.lab .txt b{font-size:10.5pt;font-weight:700}
+.lab .txt span{font-size:7.5pt}
+.lab .txt em{font-style:normal;font-size:10pt;font-weight:700;letter-spacing:.04em}
+.lab .txt small{font-size:6.5pt;color:#444}
+.lab.bc{flex-direction:column;align-items:stretch;justify-content:center;gap:1.2mm}
+.lab.bc .code svg{width:100%;height:12mm}
+.lab.bc .txt{gap:.5mm}
+#printArea{display:none}
+@media print{
+  :root,html,body{color-scheme:light!important;background:#fff!important;padding:0!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{page-break-after:always;break-after:page;margin:0}
+  #printArea .sheet+.sheet{margin-top:0}
+}
+</style>
+
+</head>
+<body>
+<header class="top"><div class="in" id="hdr"></div></header>
+<main class="wrap" id="app"></main>
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden></div>
+<div id="printArea"></div>
+<script>
+/* ---------- Kodgeneratorer: QR (byte-läge, nivå M, v1–6) och Code 128 B ---------- */
+const QR = (() => {
+  const EC = { // version: [ec per block, [antal block, data per block], ...]
+    1:[10,[1,16]], 2:[16,[1,28]], 3:[26,[1,44]], 4:[18,[2,32]], 5:[24,[2,43]], 6:[16,[4,27]]
+  };
+  const ALIGN = {1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34]};
+  const gmul = (x,y) => { let z=0; for(let i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z&255; };
+  function rsDivisor(deg){ const r=new Array(deg).fill(0); r[deg-1]=1; let root=1;
+    for(let i=0;i<deg;i++){ for(let j=0;j<r.length;j++){ r[j]=gmul(r[j],root); if(j+1<r.length) r[j]^=r[j+1]; } root=gmul(root,2); } return r; }
+  function rsRemainder(data,div){ const r=div.map(()=>0);
+    for(const b of data){ const f=b^r.shift(); r.push(0); div.forEach((c,i)=>r[i]^=gmul(c,f)); } return r; }
+  function encode(text){
+    const bytes=[...new TextEncoder().encode(text)];
+    let ver=1; for(;ver<=6;ver++){ const [,...g]=EC[ver]; const cap=g.reduce((s,[n,d])=>s+n*d,0); if(4+8+bytes.length*8<=cap*8) break; }
+    if(ver>6) throw new Error('För lång text för QR');
+    const [ecLen,...groups]=EC[ver]; const dataCap=groups.reduce((s,[n,d])=>s+n*d,0);
+    const bits=[]; const put=(v,n)=>{ for(let i=n-1;i>=0;i--) bits.push((v>>>i)&1); };
+    put(4,4); put(bytes.length,8); bytes.forEach(b=>put(b,8));
+    put(0,Math.min(4,dataCap*8-bits.length)); while(bits.length%8) bits.push(0);
+    const cw=[]; for(let i=0;i<bits.length;i+=8) cw.push(parseInt(bits.slice(i,i+8).join(''),2));
+    for(let p=0xEC;cw.length<dataCap;p^=0xEC^0x11) cw.push(p);
+    const blocks=[]; let k=0; const div=rsDivisor(ecLen);
+    groups.forEach(([n,d])=>{ for(let i=0;i<n;i++){ const dat=cw.slice(k,k+d); k+=d; blocks.push({dat,ec:rsRemainder(dat,div)}); } });
+    const out=[]; const maxD=Math.max(...blocks.map(b=>b.dat.length));
+    for(let i=0;i<maxD;i++) blocks.forEach(b=>{ if(i<b.dat.length) out.push(b.dat[i]); });
+    for(let i=0;i<ecLen;i++) blocks.forEach(b=>out.push(b.ec[i]));
+    const size=ver*4+17;
+    const M=Array.from({length:size},()=>new Array(size).fill(false));
+    const F=Array.from({length:size},()=>new Array(size).fill(false));
+    const set=(x,y,d)=>{ M[y][x]=d; F[y][x]=true; };
+    for(let i=0;i<size;i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+    [[3,3],[size-4,3],[3,size-4]].forEach(([cx,cy])=>{ for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){
+      const x=cx+dx,y=cy+dy; if(x<0||y<0||x>=size||y>=size) continue; const d=Math.max(Math.abs(dx),Math.abs(dy)); set(x,y,d!==2&&d!==4); } });
+    const al=ALIGN[ver], last=al.length-1;
+    al.forEach((ax,i)=>al.forEach((ay,j)=>{ if((i===0&&j===0)||(i===0&&j===last)||(i===last&&j===0)) return;
+      for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); }));
+    const fmt=mask=>{ const data=(0<<3)|mask; let r=data; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537);
+      const b=((data<<10)|r)^0x5412, g=i=>((b>>>i)&1)===1;
+      for(let i=0;i<=5;i++) set(8,i,g(i)); set(8,7,g(6)); set(8,8,g(7)); set(7,8,g(8));
+      for(let i=9;i<15;i++) set(14-i,8,g(i));
+      for(let i=0;i<8;i++) set(size-1-i,8,g(i));
+      for(let i=8;i<15;i++) set(8,size-15+i,g(i));
+      set(8,size-8,true); };
+    fmt(0);
+    let bi=0;
+    for(let right=size-1;right>=1;right-=2){ if(right===6) right=5;
+      for(let v=0;v<size;v++) for(let j=0;j<2;j++){ const x=right-j, up=((right+1)&2)===0, y=up?size-1-v:v;
+        if(!F[y][x] && bi<out.length*8){ M[y][x]=((out[bi>>>3]>>>(7-(bi&7)))&1)===1; bi++; } } }
+    const MF=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,
+      (x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply=m=>{ for(let y=0;y<size;y++) for(let x=0;x<size;x++) if(!F[y][x]&&MF[m](x,y)) M[y][x]=!M[y][x]; };
+    const penalty=()=>{ let p=0;
+      for(let y=0;y<size;y++){ let run=1; for(let x=1;x<=size;x++){ if(x<size&&M[y][x]===M[y][x-1]) run++; else { if(run>=5) p+=run-2; run=1; } } }
+      for(let x=0;x<size;x++){ let run=1; for(let y=1;y<=size;y++){ if(y<size&&M[y][x]===M[y-1][x]) run++; else { if(run>=5) p+=run-2; run=1; } } }
+      for(let y=0;y<size-1;y++) for(let x=0;x<size-1;x++){ const c=M[y][x]; if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1]) p+=3; }
+      let dark=0; M.forEach(r=>r.forEach(c=>dark+=c?1:0)); p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10; return p; };
+    let best=0, bestP=Infinity;
+    for(let m=0;m<8;m++){ apply(m); fmt(m); const p=penalty(); if(p<bestP){bestP=p;best=m;} apply(m); }
+    apply(best); fmt(best);
+    return M;
+  }
+  function svg(text,quiet=4){ const M=encode(text), n=M.length, s=n+quiet*2; let d='';
+    M.forEach((r,y)=>r.forEach((c,x)=>{ if(c) d+=`M${x+quiet} ${y+quiet}h1v1h-1z`; }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
+  return {encode, svg};
+})();
+
+const C128 = (() => {
+  const P='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+  function widths(text){
+    const vals=[104]; for(const ch of text){ const c=ch.charCodeAt(0); if(c<32||c>126) throw new Error('Ogiltigt tecken för Code 128'); vals.push(c-32); }
+    let sum=104; vals.slice(1).forEach((v,i)=>sum+=v*(i+1)); vals.push(sum%103); vals.push(106);
+    return vals.map(v=>P[v]).join('');
+  }
+  function svg(text,h=40,quiet=10){ const w=widths(text); let x=quiet, d='';
+    [...w].forEach((c,i)=>{ const n=+c; if(i%2===0) d+=`M${x} 0h${n}v${h}h-${n}z`; x+=n; });
+    const tot=x+quiet;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tot} ${h}" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="${tot}" height="${h}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
+  return {widths, svg};
+})();
+
+/* ================= Rondering · prototyp v2 =================
+   En app med roller: Bevakning < Arbetsledare < Administratör.
+   All data sparas lokalt i webbläsaren (localStorage) i den här versionen. */
+
+const VERSION='v3.0';
+const RANK={bev:1,arb:2,adm:3};
+const ROLE={bev:'Bevakning',arb:'Arbetsledare',adm:'Administratör'};
+const DEVN={bev:'Bevakningstelefon',arb:'Arbetsledartelefon',dator:'Dator'};
+const WD=['Mån','Tis','Ons','Tor','Fre','Lör','Sön'];
+const WDL=['måndag','tisdag','onsdag','torsdag','fredag','lördag','söndag'];
+const NTH=['','Första','Andra','Tredje','Fjärde','Sista'];
+const MAX_FAIL=5;
+
+let DB, DEV, SES=null, UI={view:'users',form:{}};
+
+/* ---------- Hjälpare ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const now=()=>Date.now();
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
+const ymd=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const dayLabel=d=>new Date(d).toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});
+const monthKey=(t=now())=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1);};
+const hm=s=>s.split(':').map(Number);
+const rank=()=>SES?RANK[SES.role]:0;
+const can=r=>rank()>=RANK[r];
+const place=id=>DB.places.find(p=>p.id===id);
+const catName=id=>(DB.cats.find(c=>c.id===id)||{}).name||'Utan kategori';
+const ord=n=>(n%10===1||n%10===2)&&n%100!==11&&n%100!==12?n+':a':n+':e';
+function newCode(){const a='ACDEFGHJKLMNPQRTUVWXY34679';let s='';for(let i=0;i<8;i++)s+=a[Math.floor(Math.random()*a.length)];return 'RND-'+s;}
+function nextPid(){const n=DB.places.map(p=>+p.pid.slice(1)).reduce((a,b)=>Math.max(a,b),0)+1;return 'P'+pad(n);}
+
+/* ---------- Dygn och schema ---------- */
+function dygnStartOf(t=now()){const[h,m]=hm(DB.settings.dygnStart);const d=new Date(t),s=new Date(t);s.setHours(h,m,0,0);if(d<s)s.setDate(s.getDate()-1);return s;}
+function instTime(ds,time){const[h,m]=hm(time),[sh,sm]=hm(DB.settings.dygnStart);const d=new Date(ds);d.setHours(h,m,0,0);if(h*60+m<sh*60+sm)d.setDate(d.getDate()+1);return d.getTime();}
+const isoWd=d=>(d.getDay()+6)%7+1;
+function ruleApplies(rd,day){
+  const k=ymd(day); if(rd.from&&k<rd.from)return false; if(rd.to&&k>rd.to)return false;
+  const R=rd.rule,wd=isoWd(day),last=new Date(day.getFullYear(),day.getMonth()+1,0).getDate();
+  switch(R.type){
+    case 'daily':return true;
+    case 'weekdays':return wd<=5;
+    case 'weekend':return wd>=6;
+    case 'days':return (R.days||[]).includes(wd);
+    case 'monthDate':return day.getDate()===Math.min(R.date||1,last);
+    case 'monthNth':if(wd!==R.wd)return false;return R.nth===5?day.getDate()+7>last:Math.ceil(day.getDate()/7)===R.nth;
+  }return false;
+}
+function ruleText(rd){
+  const R=rd.rule;let s='';
+  switch(R.type){
+    case 'daily':s='Dagligen';break;
+    case 'weekdays':s='Vardagar (mån–fre)';break;
+    case 'weekend':s='Helger (lör–sön)';break;
+    case 'days':s=[...(R.days||[])].sort().map(d=>WD[d-1]).join(', ')||'Inga dagar valda';break;
+    case 'monthDate':s=`Den ${ord(R.date||1)} varje månad`;break;
+    case 'monthNth':s=`${NTH[R.nth]} ${WDL[R.wd-1]}en i månaden`;break;
+  }
+  if(rd.from||rd.to)s+=` · ${rd.from||'…'} – ${rd.to||'…'}`;
+  return s;
+}
+function instances(t=now()){
+  const ds=dygnStartOf(t),k=ymd(ds),out=[];
+  DB.rounds.filter(r=>r.active&&r.visits.length&&ruleApplies(r,ds)).forEach(r=>r.times.filter(Boolean).forEach(tm=>out.push({id:r.id+'|'+tm+'@'+k,r,time:tm,sched:instTime(ds,tm)})));
+  return out.sort((a,b)=>a.sched-b.sched);
+}
+function instStatus(i){
+  const run=DB.runs[i.id];
+  if(run){
+    const missed=run.visits.filter(p=>p.status==='missed').length;
+    if(run.status==='done')return{lbl:missed?`Klar · ${missed} missad`:'Klar',cls:missed?'warn':'ok',run};
+    if(run.status==='aborted')return{lbl:'Avbruten',cls:'bad',run};
+    if(run.status==='paused')return{lbl:'Pausad',cls:'warn',run};
+    return{lbl:run.device&&run.device!==DEV.id?'Pågår på annan enhet':'Pågår',cls:'gold',run};
+  }
+  const n=now();
+  if(n<i.sched)return{lbl:'Kommande',cls:''};
+  if(n<=i.sched+DB.settings.lateMin*60000)return{lbl:'Starta nu',cls:'gold',due:true};
+  return{lbl:'Försenad · larm skickat',cls:'bad',due:true,late:true};
+}
+
+/* ---------- Ronder och avvikelser ---------- */
+const runs=()=>Object.values(DB.runs);
+const cur=()=>activeRun()||pausedRun();
+const activeRun=()=>runs().find(r=>r.status==='active'&&(!r.device||r.device===DEV.id));
+const pausedRun=()=>runs().find(r=>r.status==='paused');
+const keyOk=()=>DEV.role==='dator'||!!(DB.key&&DB.key.id&&DB.key.id===monthKey()&&DEV.keyId===DB.key.id&&!DEV.keyBad);
+function log(run,type,extra={}){run.events.push(Object.assign({t:now(),user:SES&&SES.u,type},extra));}
+function newRun(inst){
+  return{id:inst.id,rid:inst.r.id,name:inst.r.name,time:inst.time,day:inst.id.split('@')[1],sched:inst.sched,status:'active',idx:0,
+    visits:inst.r.visits.map(v=>{const p=place(v.placeId)||{};return{placeId:v.placeId,pid:p.pid,name:p.name,where:p.where,purpose:v.purpose,check:v.check,q:v.q,bad:v.bad,status:'pending'};}),
+    events:[],key:DB.key.id||'',device:DEV.id,startedAt:null,endedAt:null,pausedBy:null};
+}
+function makeDev(f){
+  DB.seq++;const d={id:uid(),no:new Date(f.t).getFullYear()+'-'+String(DB.seq).padStart(4,'0'),date:f.date,time:f.time,placeLabel:f.placeLabel,prec:f.prec||'',placeId:f.placeId||null,
+    desc:f.desc,cause:f.cause||'',action:f.action||'',level:f.level,qline:f.qline||'',by:f.by,t:f.t,runId:f.run?f.run.id:null,runName:f.run?f.run.name+' '+f.run.time:'',
+    status:f.level==='follow'?'Öppen':'Stängd',closedBy:null,closedAt:null,closeNote:'',addenda:[]};
+  DB.devs.push(d);
+  if(d.level==='follow')notify({minRank:2,by:d.by,text:`Ny avvikelse ${d.no} kräver uppföljning: ${d.placeLabel}.`});
+  return d;
+}
+const openDevsAt=(placeId,exceptRun)=>DB.devs.filter(d=>d.status==='Öppen'&&d.placeId===placeId&&d.runId!==exceptRun);
+const openDevs=()=>DB.devs.filter(d=>d.status==='Öppen');
+const placeText=d=>d.placeLabel+(d.prec?(d.placeLabel?', ':'')+d.prec:'');
+function notify(n){DB.notices.push(Object.assign({id:uid(),t:now(),seen:[]},n));}
+function pendingNotices(){if(!SES)return[];return DB.notices.filter(n=>!n.seen.includes(SES.u)&&n.by!==SES.u&&(n.to===SES.u||(n.minRank&&rank()>=n.minRank)));}
+const canLoginHere=u=>DEV.role==='bev'||RANK[u.role]>=2;
+function roundPlace(run){const i=run.idx,v=run.visits[i];if(!v)return{label:'',link:null};
+  if(v.status==='ok')return{label:v.name,link:v.placeId};
+  if(i>0)return{label:`Mellan ${run.visits[i-1].name} och ${v.name}`,link:v.placeId};
+  return{label:`På väg till ${v.name}`,link:v.placeId};}
+
+/* ---------- Ikoner ---------- */
+const IC={
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>',
+  qr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>',
+  report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>',
+  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+  usb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="9" width="10" height="13" rx="2"/><path d="M9 9V3h6v6M11 5.5h.01M13 5.5h.01"/></svg>',
+  printer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3"/><rect x="7" y="14" width="10" height="7"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
+};
+const MARK='<svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="var(--gold)"/><path d="M9 26 L15 14 L22 21 L27 10" fill="none" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="26" r="3" fill="var(--bg)"/><circle cx="15" cy="14" r="3" fill="var(--bg)"/><circle cx="22" cy="21" r="3" fill="var(--bg)"/><circle cx="27" cy="10" r="3" fill="var(--bg)"/></svg>';
+const backBtn=(a,label='Tillbaka',v='')=>`<button class="back" data-a="${a}" ${v?`data-v="${esc(v)}"`:''}>${IC.back}${esc(label)}</button>`;
+const chip=(lbl,cls='')=>`<span class="chip ${cls}">${esc(lbl)}</span>`;
+
+/* ---------- Header ---------- */
+function header(){
+  const sub=`${esc(DB.settings.objekt)} · ${DEV&&DEV.role?DEVN[DEV.role]:'Ej konfigurerad'}`;
+  const right=SES?`<button class="btn btn-sec btn-small" data-a="lock" aria-label="Lås appen">${IC.lock}<span class="sign">${esc(SES.u)}</span></button>`:
+    (DEV&&DEV.role&&DEV.role!=='dator'?`<span class="chip ${keyOk()?'':'bad'}">${IC.key}${keyOk()?esc(DB.key.id):'Nyckel saknas'}</span>`:'');
+  return `<div class="brand">${MARK}<div><b>Rondering</b><small>${sub}</small></div></div>${right}`;
+}
+
+/* ---------- Vyer ---------- */
+const V={};
+
+V.setup=()=>`
+  ${SES?backBtn('settings'):''}
+  <h1>${SES?'Ändra enhetens roll':'Konfigurera enheten'}</h1>
+  <p class="muted">Välj vilken typ av enhet det här är. Valet styr vilka notiser som får visas utanför appen och vem som kan logga in. ${SES?'':'Efter installationen kan bara en arbetsledare eller administratör ändra valet.'}</p>
+  <div class="stack">
+    ${['bev','arb','dator'].map(r=>`<button class="btn ${DEV.role===r?'btn-primary':'btn-sec'}" style="flex-direction:column;align-items:flex-start;text-align:left" data-a="setDevice" data-v="${r}">
+      <span>${DEVN[r]}</span><small style="font-size:15px;font-weight:400;opacity:.85">${r==='bev'?'Alla roller kan logga in. Notis: rond ej startad.':r==='arb'?'Arbetsledare och administratör. Notiser: rond ej startad, avvikelse som kräver uppföljning.':'Arbetsledare och administratör. Inga notiser utanför appen.'}</small></button>`).join('')}
+  </div>`;
+
+function deviceNotifs(){
+  if(!DEV.role||DEV.role==='dator')return[];
+  const out=[];instances().forEach(i=>{if(instStatus(i).late)out.push({h:'Rondering',t:`Rond ${i.time} ej startad`});});
+  if(DEV.role==='arb'){const n=openDevs().length;if(n)out.push({h:'Rondering',t:`${n} ${n===1?'avvikelse kräver':'avvikelser kräver'} uppföljning`});}
+  return out;
+}
+V.users=()=>{
+  const list=DB.users.filter(canLoginHere),notes=deviceNotifs();
+  return `
+  ${notes.length?`<div class="stack" style="gap:8px"><h2 style="margin:0">Notiser på telefonen · simulerat</h2>${notes.map(n=>`<div class="notif"><svg class="app" viewBox="0 0 36 36">${MARK.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg><div><b>${esc(n.h)}</b>${esc(n.t)}</div></div>`).join('')}</div>`:''}
+  <h1>Vem loggar in?</h1>
+  <p class="muted">Välj ditt användarnamn och ange din PIN-kod.</p>
+  ${DB.flash?`<div class="banner info">${IC.pause}<div><b>${esc(DB.flash)}</b></div></div>`:''}
+  <div class="stack">
+    ${list.map(x=>`<button class="btn btn-user" data-a="pickUser" data-v="${x.u}"><span>${x.u}</span>${x.locked?`<span class="chip bad">${IC.lock}Spärrad</span>`:`<small style="font-size:14px;letter-spacing:.04em;color:var(--muted)">${ROLE[x.role]}</small>`}</button>`).join('')||'<p class="muted">Ingen användare kan logga in på den här enheten.</p>'}
+  </div>
+  ${DEV.role==='arb'||DEV.role==='dator'?`<p class="locknote">${IC.lock}Bevakning kan inte logga in på en ${DEV.role==='dator'?'dator':'arbetsledartelefon'}.</p>`:''}
+  <div class="test"><h3>Testläge</h3>
+    <table>${DB.users.map(x=>`<tr><td>${x.u}</td><td>${x.pin}</td><td>${ROLE[x.role]}</td></tr>`).join('')}</table>
+    <p class="muted">Fem felaktiga försök spärrar användarnamnet. Enhetens roll ändras under Inställningar av arbetsledare eller administratör.</p>
+    <button class="btn btn-ghost" data-a="reset">Återställ testdata</button>
+  </div>`;
+};
+
+V.pin=()=>{
+  const u=DB.users.find(x=>x.u===UI.user);
+  const dots=Array.from({length:6},(_,i)=>`<i class="${i<(UI.pin||'').length?'f':''}"></i>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9'].map(k=>`<button class="btn btn-sec" data-a="digit" data-v="${k}">${k}</button>`).join('');
+  return `${backBtn('toUsers','Byt användare')}
+  <div class="uname">${esc(UI.user)}</div>
+  ${u.locked?`<div class="banner bad">${IC.lock}<div><b>Användarnamnet är spärrat.</b>För många felaktiga försök. Be en arbetsledare eller administratör låsa upp det.</div></div>
+    <div class="test"><h3>Testläge</h3><button class="btn btn-sec" data-a="unlockSelf">Lås upp (görs av arbetsledare i skarpt läge)</button></div>`:`
+  <h1 style="text-align:center">Ange PIN-kod</h1>
+  <div class="pin-dots" aria-label="${(UI.pin||'').length} av 6 siffror">${dots}</div>
+  <div class="err" role="alert">${esc(UI.err||'')}</div>
+  <div class="pad">${keys}
+    <button class="btn btn-ghost fn" data-a="clearPin">Rensa</button>
+    <button class="btn btn-sec" data-a="digit" data-v="0">0</button>
+    <button class="btn btn-ghost fn" data-a="backspace">Radera</button>
+  </div>`}`;
+};
+
+V.paused=()=>{
+  const run=pausedRun();if(!run)return V.home();
+  const p=run.visits[run.idx],other=run.pausedBy!==SES.u;
+  return `
+  <div class="banner warn">${IC.pause}<div><b>Det finns en pausad rond</b>Välj om du vill återuppta den eller avbryta den.</div></div>
+  <div class="card hero">
+    <div class="eyebrow">${esc(run.name)} ${esc(run.time)}</div>
+    <dl class="kv"><dt>Pausad</dt><dd>${fmt(run.pausedAt)} av <span class="sign">${esc(run.pausedBy)}</span></dd>
+      <dt>Läge</dt><dd>Punkt ${run.idx+1} av ${run.visits.length}${p?' · '+esc(p.name):''}</dd></dl>
+    ${other?`<div class="banner info">${IC.report}<div>Du tar över ronden som <span class="sign">${esc(SES.u)}</span>. Bytet syns i rapporten.</div></div>`:''}
+  </div>
+  <div class="stack">
+    <button class="btn btn-primary btn-big" data-a="reason" data-v="resume">${IC.play}Återuppta ronden</button>
+    <button class="btn btn-danger" data-a="reason" data-v="abort">${IC.stop}Avbryt ronden</button>
+    <button class="btn btn-ghost" data-a="home">Till startsidan, ronden förblir pausad</button>
+  </div>`;
+};
+
+V.reason=()=>{
+  const resume=UI.mode==='resume';
+  const quick=resume?['Prioriterat larm','Kundärende','Annat uppdrag']:['Ronden hinns inte med','Pågående händelse på objektet','Avlöst av annan väktare'];
+  return `${backBtn('paused')}
+  <h1>${resume?'Varför pausades ronden?':'Varför avbryts ronden?'}</h1>
+  <p class="muted">${resume?'Skriv kort vad du hanterade. Det sparas i rapporten.':'Motiveringen sparas i rapporten och ronden avslutas som avbruten.'}</p>
+  <div class="chips">${quick.map(q=>`<button class="opt" data-a="quick" data-v="${esc(q)}" aria-pressed="${UI.form.reason===q}">${esc(q)}</button>`).join('')}</div>
+  <label class="lbl" for="f-reason">${resume?'Anledning':'Motivering'}</label>
+  <textarea id="f-reason" data-f="reason">${esc(UI.form.reason||'')}</textarea>
+  <button id="submitBtn" class="btn ${resume?'btn-primary':'btn-danger'} btn-big" data-a="${resume?'doResume':'doAbort'}" ${valid()?'':'disabled'}>${resume?IC.play+'Återuppta ronden':IC.stop+'Avbryt ronden'}</button>`;
+};
+
+function roundRows(){
+  const c=cur();
+  return instances().map(i=>{
+    const s=instStatus(i);let act='';
+    if(s.run&&(s.run.status==='done'||s.run.status==='aborted')&&(can('arb')||s.run.events.some(e=>e.user===SES.u)))act=`<button class="btn btn-sec btn-small" data-a="report" data-v="${esc(s.run.id)}">${IC.report}Rapport</button>`;
+    else if(!s.run&&!c&&keyOk())act=`<button class="btn btn-sec btn-small" data-a="start" data-v="${esc(i.id)}">Starta</button>`;
+    return `<div class="li"><div class="t">${i.time}</div><div class="n"><b>${esc(i.r.name)}</b><span>${esc(ruleText(i.r))} · ${i.r.visits.length} punkter</span>${chip(s.lbl,s.cls)}</div>${act}</div>`;
+  }).join('')||'<div class="li"><div></div><div class="n"><span>Inga ronder schemalagda det här dygnet.</span></div><div></div></div>';
+}
+function devRow(d){
+  return `<div class="li click" data-a="devView" data-v="${d.id}"><div class="t" style="font-size:18px">${esc(d.time)}</div><div class="n"><b>${esc(placeText(d))}</b><span>${esc(d.desc.length>90?d.desc.slice(0,90)+'…':d.desc)}</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${chip(d.no)}${d.level==='follow'?chip('Uppföljning krävs','warn'):chip('Information')}${chip(d.status,d.status==='Öppen'?'bad':'ok')}</span></div><div class="muted" style="font-size:14px">${esc(d.date.slice(5))}</div></div>`;
+}
+V.home=()=>{
+  const c=cur();let top='';
+  if(DEV.role!=='dator'||!can('arb')){
+    if(!keyOk()){
+      top=`<div class="banner bad">${IC.key}<div><b>Månadsnyckeln saknas eller har gått ut.</b>Skanna den nya nyckeln från administratörens skärm innan du startar en rond.</div></div>
+        <button class="btn btn-primary btn-big" data-a="loadKey">${IC.qr}Läs in månadsnyckel</button>`;
+    }else if(c){
+      top=`<div class="card hero"><div class="eyebrow">${c.status==='paused'?'Pausad rond':'Pågående rond'}</div>
+        <h1>${esc(c.name)} ${esc(c.time)}</h1><p class="muted">Punkt ${Math.min(c.idx+1,c.visits.length)} av ${c.visits.length}</p>
+        <button class="btn btn-primary btn-big" data-a="${c.status==='paused'?'paused':'round'}">${IC.play}${c.status==='paused'?'Hantera pausad rond':'Fortsätt ronden'}</button></div>`;
+    }else{
+      const next=instances().find(i=>!DB.runs[i.id]);
+      if(next){const s=instStatus(next);
+        top=`<div class="card hero"><div class="eyebrow">Nästa rond</div><div class="bigtime">${next.time}</div>
+          <div><h1>${esc(next.r.name)}</h1><p class="muted">${next.r.visits.length} kontrollpunkter</p></div>
+          ${chip(s.lbl,s.cls)}<button class="btn btn-primary btn-big" data-a="start" data-v="${esc(next.id)}">${IC.play}Starta ronden</button></div>`;
+      }else top=`<div class="banner ok">${IC.check}<div><b>Alla dygnets ronder är hanterade.</b></div></div>`;
+    }
+  }
+  const late=instances().filter(i=>instStatus(i).late);
+  const od=openDevs();
+  const tiles=[];
+  if(can('arb')){
+    tiles.push(['devs',IC.alert,'Avvikelser',`${od.length} öppna`],['reports',IC.report,'Rapporter','Ronder och signaturer'],['users',IC.users,'Användare',can('adm')?'Hantera och lås upp':`${DB.users.filter(u=>u.locked).length} spärrade`],['printCenter',IC.printer,'Utskrift','Samlad utskrift'],['exportView',IC.usb,'Månadsexport',exportOf(prevMonth())?`${prevMonth()} klar`:`${prevMonth()} ej gjord`]);
+    if(can('adm'))tiles.push(['places',IC.pin,'Platser',`${DB.places.filter(p=>p.active).length} aktiva`],['rounds',IC.route,'Ronder',`${DB.rounds.filter(r=>r.active).length} aktiva`],['labels',IC.tag,'Etiketter','Skriv ut koder'],['keyAdmin',IC.key,'Månadsnyckel',DB.key.id]);
+    tiles.push(['settings',IC.gear,'Inställningar',can('adm')?'Objekt, dygn, enhet':'Enhetens roll']);
+  }
+  return `${top}
+  ${can('arb')&&late.length?`<div class="banner bad">${IC.alert}<div><b>${late.length} ${late.length===1?'rond har':'ronder har'} inte startats</b>${late.map(i=>`${i.time} ${esc(i.r.name)}`).join('<br>')}</div></div>`:''}
+  ${can('arb')&&monthsWithData().includes(prevMonth())&&!exportOf(prevMonth())?`<div class="banner warn" data-a="exportView" style="cursor:pointer">${IC.usb}<div><b>Månadsexporten för ${prevMonth()} är inte gjord</b>Exportera rapporterna till USB-stickan.</div></div>`:''}
+  ${can('arb')&&retentionInfo().blocked.length?`<div class="banner bad" data-a="exportView" style="cursor:pointer">${IC.alert}<div><b>Gamla månader väntar på export</b>${retentionInfo().blocked.join(', ')} är äldre än 36 månader.</div></div>`:''}
+  ${tiles.length?`<h2>${can('adm')?'Administration':'Arbetsledning'}</h2><div class="tiles">${tiles.map(([a,ic,t,s])=>`<button class="tile" data-a="${a}">${ic}<span>${t}</span><small>${esc(s)}</small></button>`).join('')}</div>`:''}
+  <h2>Dygnets ronder · ${esc(dayLabel(dygnStartOf()))}</h2>
+  <div class="list">${roundRows()}</div>
+  <h2>Öppna avvikelser (${od.length})</h2>
+  ${od.length?`<div class="list">${od.slice().reverse().map(devRow).join('')}</div>`:'<p class="muted">Inga öppna avvikelser.</p>'}
+  ${!c?`<button class="btn btn-sec" data-a="freeDev">${IC.alert}Rapportera avvikelse utanför rond</button>`:''}
+  <div class="test"><h3>Testläge</h3>
+    <p class="muted">Data är påhittad och sparas bara i den här webbläsaren. En rond som inte startats ${DB.settings.lateMin} minuter efter schemat larmar.</p>
+    <button class="btn btn-sec" data-a="loadKey">${IC.key}Visa skärmen för att läsa in månadsnyckel</button>
+    <button class="btn btn-ghost" data-a="reset">Återställ testdata</button>
+  </div>`;
+};
+
+V.scan=()=>{
+  const key=UI.mode==='key',run=activeRun();
+  const camOk='BarcodeDetector' in window&&navigator.mediaDevices;
+  let tests='';
+  if(key)tests=`<button class="btn btn-primary" data-a="simKey">Simulera skanning av nyckel ${esc(DB.key.id)}</button><button class="btn btn-sec" data-a="expireKey">Simulera att nyckeln gått ut</button>`;
+  else if(run){const ids=[...new Set(run.visits.map(v=>v.placeId))];
+    tests=ids.map(id=>{const p=place(id)||{};return `<button class="btn btn-sec" data-a="simScan" data-v="${esc(p.code)}">${esc(p.name)}</button>`;}).join('')+`<button class="btn btn-ghost" data-a="simScan" data-v="RND-OKAND00">Okänd kod</button>`;}
+  return `${backBtn(key?'home':'round')}
+  <h1>${key?'Läs in månadsnyckel':'Skanna koden'}</h1>
+  <p class="muted">${key?'Administratören visar en QR-kod på sin skärm. Rikta kameran mot den. Nyckeln används för att kryptera rapporterna och byts varje månad.':'Rikta kameran mot QR-koden eller streckkoden vid kontrollpunkten. Har telefonen en inbyggd skanner kan du skanna direkt.'}</p>
+  <div class="viewfinder">${camOk?'<video class="cam" id="cam" playsinline muted></video>':''}<div class="scan"></div><p id="camMsg">${camOk?'Startar kameran …':'Kameran kan inte läsa koder i den här webbläsaren. Använd skannern, skriv in koden eller testknapparna.'}</p></div>
+  ${key?`<dl class="kv"><dt>Inläst nu</dt><dd>${keyOk()?esc(DB.key.id):'Ingen giltig nyckel'}</dd></dl>`:`
+  <div class="field"><label class="lbl" for="f-code">Skriv in koden</label>
+    <div class="inline"><input id="f-code" type="text" data-f="code" placeholder="T.ex. P02" autocomplete="off" autocapitalize="characters" value="${esc(UI.form.code||'')}"><button class="btn btn-sec btn-small" data-a="manualCode">Registrera</button></div>
+    <p class="muted" style="font-size:15px">Används om etiketten är skadad. Inmatningen syns i rapporten.</p></div>`}
+  <div class="test"><h3>Testläge · välj koden du skannar</h3>${tests}</div>`;
+};
+
+V.round=()=>{
+  const run=activeRun();if(!run)return V.home();
+  const i=run.idx,v=run.visits[i],n=run.visits.length;
+  const seg=run.visits.map((p,j)=>`<i class="${p.status==='ok'?'ok':p.status==='missed'?'missed':j===i?'cur':''}"></i>`).join('');
+  const rem=openDevsAt(v.placeId,run.id).map(d=>`<div class="banner warn" data-a="devView" data-v="${d.id}" style="cursor:pointer">${IC.alert}<div><b>Obs: öppen avvikelse här sedan ${esc(d.date.slice(5))} ${esc(d.time)}</b>${esc(d.desc.length>120?d.desc.slice(0,120)+'…':d.desc)}</div></div>`).join('');
+  let body;
+  if(v.status!=='ok'){
+    body=`<button class="btn btn-primary btn-big" data-a="scan">${IC.qr}Skanna kod</button>
+      <button class="btn btn-sec" data-a="skip">Punkten går inte att nå</button>`;
+  }else if(v.check==='question'&&v.answer==null){
+    body=`<div class="done-line">${IC.check}Registrerad ${fmt(v.t)}</div>
+      <div class="eyebrow">Kontrollfråga</div><p class="q">${esc(v.q)}</p>
+      <div class="row2"><button class="btn btn-sec btn-big" data-a="answer" data-v="Ja">Ja</button><button class="btn btn-sec btn-big" data-a="answer" data-v="Nej">Nej</button></div>`;
+  }else{
+    body=`<div class="done-line">${IC.check}Registrerad ${fmt(v.t)} av <span class="sign">${esc(v.by)}</span></div>
+      ${v.check==='question'?`<p class="muted">${esc(v.q)} <b style="color:var(--cream)">${esc(v.answer)}</b></p>`:'<p class="muted">Närvaro räcker vid den här punkten.</p>'}
+      <button class="btn btn-primary btn-big" data-a="next">${i===n-1?IC.check+'Avsluta ronden':'Nästa punkt'}</button>`;
+  }
+  return `
+  <div class="stack" style="gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><b style="font-size:20px">${esc(run.name)} ${esc(run.time)}</b><span class="muted" style="font-variant-numeric:tabular-nums">Punkt ${i+1} av ${n}</span></div>
+    <div class="progress" aria-hidden="true">${seg}</div>
+  </div>
+  ${rem}
+  <article class="card">
+    <div class="eyebrow">Kontrollpunkt ${i+1} · ${esc(v.pid)}</div>
+    <h1>${esc(v.name)}</h1>
+    <p class="muted">${esc(v.where)}</p>
+    <div class="instr"><small>Syfte med besöket</small>${esc(v.purpose)}</div>
+    ${body}
+  </article>
+  <div class="row2">
+    <button class="btn btn-sec" data-a="dev">${IC.alert}Avvikelse</button>
+    <button class="btn btn-pause" data-a="pause">${IC.pause}Pausa</button>
+  </div>
+  <details><summary>Visa alla punkter i ronden</summary>
+    <div class="pts">${run.visits.map((p,j)=>`<div><span class="dot ${p.status==='ok'?'ok':p.status==='missed'?'missed':j===i?'cur':''}"></span>${j+1}. ${esc(p.name)}${p.status==='ok'?` <span class="muted">${fmt(p.t)}</span>`:p.status==='missed'?' <span style="color:var(--bad)">missad</span>':''}</div>`).join('')}</div>
+  </details>`;
+};
+
+V.order=()=>{
+  const run=activeRun(),exp=run.visits[run.idx],got=place(UI.placeId)||{};
+  return `
+  <div class="banner bad">${IC.alert}<div><b>Fel ordning</b>Du skannade ${esc(got.name)}. Nästa punkt i ronden är ${esc(exp.name)}.</div></div>
+  <div class="stack">
+    <button class="btn btn-primary btn-big" data-a="round">Gå till ${esc(exp.name)}</button>
+    <button class="btn btn-sec" data-a="skip">${esc(exp.name)} går inte att nå</button>
+  </div>
+  <p class="muted">Avvikelsen från ordningen sparas i rapporten.</p>`;
+};
+
+V.skip=()=>{
+  const run=activeRun(),v=run.visits[run.idx];
+  const quick=['Låst eller blockerad passage','Pågående arbete på platsen','Hänvisad bort av kund'];
+  return `${backBtn('round')}
+  <div class="banner warn">${IC.alert}<div><b>${esc(v.name)} markeras som missad</b>Punkten räknas som ej kontrollerad i rapporten.</div></div>
+  <div class="chips">${quick.map(q=>`<button class="opt" data-a="quick" data-v="${esc(q)}" aria-pressed="${UI.form.reason===q}">${esc(q)}</button>`).join('')}</div>
+  <label class="lbl" for="f-skip">Orsak</label>
+  <textarea id="f-skip" data-f="reason">${esc(UI.form.reason||'')}</textarea>
+  <button id="submitBtn" class="btn btn-danger btn-big" data-a="doSkip" ${valid()?'':'disabled'}>Markera som missad</button>`;
+};
+
+/* ---- Avvikelserapport (rubriker enligt myndighetens system) ---- */
+function placeOptions(sel){
+  return DB.cats.concat([{id:'',name:'Utan kategori'}]).map(c=>{const ps=DB.places.filter(p=>p.active&&(p.cat||'')===c.id);
+    return ps.length?`<optgroup label="${esc(c.name)}">${ps.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)} (${esc(p.pid)})</option>`).join('')}</optgroup>`:'';}).join('');
+}
+V.dev=()=>{
+  const f=UI.form,inRound=f.ctx==='round',run=activeRun();
+  const rp=inRound&&run?roundPlace(run):null;
+  return `${backBtn(inRound?'round':'home',f.fromQ?'Ändra svaret':'Tillbaka')}
+  <h1>Avvikelserapport</h1>
+  <section class="sec"><h3>Grunduppgifter</h3>
+    <div class="grid2">
+      <div class="field"><label class="lbl" for="f-date">Händelsedatum</label><input id="f-date" type="date" data-f="date" value="${esc(f.date)}"></div>
+      <div class="field"><label class="lbl" for="f-time">Tidpunkt</label><input id="f-time" type="time" data-f="time" value="${esc(f.time)}"></div>
+    </div>
+    <div class="field"><span class="lbl">Plats</span>
+      ${inRound?`<div class="ro">${esc(rp.label)}</div>`:`<select data-f="placeId" aria-label="Välj plats ur platsbiblioteket"><option value="">Ingen plats ur biblioteket – skriv nedan</option>${placeOptions(f.placeId)}</select>`}
+      <input type="text" data-f="prec" value="${esc(f.prec||'')}" placeholder="${inRound?'Precisering, t.ex. vid port 3':'Precisering eller plats med egna ord'}" aria-label="Precisering av plats">
+    </div>
+    <div class="field"><span class="lbl">Rapporterad av</span><div class="ro sign">${esc(SES.u)}</div></div>
+  </section>
+  <div class="field"><label class="lbl" for="f-desc">Händelsebeskrivning</label>
+    ${f.qline?`<p class="auto">${esc(f.qline)}</p>`:''}
+    <textarea id="f-desc" data-f="desc">${esc(f.desc||'')}</textarea></div>
+  <div class="field"><label class="lbl" for="f-cause">Händelseorsak</label><textarea id="f-cause" data-f="cause" style="min-height:80px">${esc(f.cause||'')}</textarea></div>
+  <section class="sec"><h3>Omedelbara åtgärder</h3>
+    <textarea id="f-action" data-f="action" style="min-height:90px" aria-label="Omedelbara åtgärder">${esc(f.action||'')}</textarea>
+    <span class="lbl">Allvarlighetsgrad</span>
+    <div class="level">
+      <button class="opt" data-a="setF" data-k="level" data-v="info" aria-pressed="${f.level==='info'}">Information<span>Noteras i rapporten</span></button>
+      <button class="opt" data-a="setF" data-k="level" data-v="follow" aria-pressed="${f.level==='follow'}">Uppföljning krävs<span>Arbetsledaren följer upp</span></button>
+    </div>
+  </section>
+  <button id="submitBtn" class="btn btn-primary btn-big" data-a="doDev" ${valid()?'':'disabled'}>Skicka avvikelse</button>
+  <p class="locknote">${IC.lock}En skickad avvikelse kan inte ändras, bara kompletteras med tillägg.</p>`;
+};
+
+V.finish=()=>{
+  const run=activeRun();if(!run)return V.home();
+  const missed=run.visits.filter(p=>p.status==='missed'),nd=DB.devs.filter(d=>d.runId===run.id).length;
+  return `<h1>Ronden är genomgången</h1>
+  ${missed.length?`<div class="banner bad">${IC.alert}<div><b>${missed.length} ${missed.length===1?'punkt missades':'punkter missades'}</b>${missed.map(p=>`${esc(p.name)}: ${esc(p.reason)}`).join('<br>')}</div></div>`
+   :`<div class="banner ok">${IC.check}<div><b>Alla ${run.visits.length} punkter är kontrollerade i rätt ordning.</b></div></div>`}
+  <dl class="kv"><dt>Rond</dt><dd>${esc(run.name)} ${esc(run.time)}</dd><dt>Startad</dt><dd>${fmt(run.startedAt)}</dd><dt>Avvikelser</dt><dd>${nd}</dd></dl>
+  <button class="btn btn-primary btn-big" data-a="doFinish">Signera som&nbsp;<span style="letter-spacing:.08em">${esc(SES.u)}</span></button>
+  <p class="locknote">${IC.lock}Rapporten låses och krypteras med nyckel ${esc(run.key)} när den skickas.</p>`;
+};
+
+function evText(e){
+  switch(e.type){
+    case 'start':return['gold',`Ronden startades${e.late>0?` ${e.late} min efter schemat`:''}${e.late>DB.settings.lateMin?' (larm hade skickats)':''}`];
+    case 'scan':return['ok',`Registrerade ${e.name}${e.how==='manuell'?' (koden inmatad för hand)':e.how==='skanner'?' (skanner)':''}`];
+    case 'answer':return[e.bad?'bad':'',`${e.q} ${e.ans}`];
+    case 'order':return['warn',`Fel ordning: skannade ${e.name}, väntad ${e.exp}`];
+    case 'missed':return['bad',`${e.name} markerad som missad. Orsak: ${e.reason}`];
+    case 'deviation':{const d=DB.devs.find(x=>x.id===e.dev);return['warn',`Avvikelse ${d?d.no:(e.no||'')} rapporterad`];}
+    case 'pause':return['warn','Ronden pausades'];
+    case 'closed':return['warn','Appen stängdes, ronden pausades automatiskt'];
+    case 'takeover':return['gold',`Ronden togs över (pausad av ${e.from})`];
+    case 'resume':return['gold',`Ronden återupptogs. Orsak till paus: ${e.reason}`];
+    case 'abort':return['bad',`Ronden avbröts. Motivering: ${e.reason}`];
+    case 'finish':return['ok','Rapporten signerades'];
+    case 'unknown':return['bad','Okänd kod skannades'];
+  }return['',e.type];
+}
+V.report=()=>{
+  const run=DB.runs[UI.rid];if(!run)return V.home();
+  const signers=[...new Set(run.events.filter(e=>['start','scan','takeover','finish','abort'].includes(e.type)).map(e=>e.user))];
+  const late=run.startedAt?Math.round((run.startedAt-run.sched)/60000):0;
+  const devs=DB.devs.filter(d=>d.runId===run.id);
+  return `${backBtn(UI.back||'home',UI.back==='reports'?'Rapporter':'Startsidan')}
+  <div class="eyebrow">Rapport · ${esc(run.day)}</div>
+  <h1>${esc(run.name)} ${esc(run.time)}</h1>
+  ${chip(run.status==='done'?'Signerad':'Avbruten',run.status==='done'?'ok':'bad').replace('class="chip','style="align-self:flex-start" class="chip')}
+  <dl class="kv">
+    <dt>Schema</dt><dd>${fmt(run.sched)}</dd>
+    <dt>Startad</dt><dd>${fmt(run.startedAt)}${late>0?` <span style="color:${late>DB.settings.lateMin?'var(--bad)':'var(--muted)'}">(+${late} min)</span>`:''}</dd>
+    <dt>Avslutad</dt><dd>${fmt(run.endedAt)}</dd>
+    <dt>Signatur</dt><dd>${signers.map(s=>`<span class="sign">${esc(s)}</span>`).join(', ')}</dd>
+    <dt>Nyckel</dt><dd>${esc(run.key)}</dd>
+  </dl>
+  <h2>Kontrollpunkter</h2>
+  <div class="pts">${run.visits.map((p,j)=>`<div><span class="dot ${p.status==='ok'?'ok':p.status==='missed'?'missed':''}"></span>${j+1}. ${esc(p.name)} <span class="muted">${p.status==='ok'?fmt(p.t)+' · '+esc(p.by):p.status==='missed'?'missad · '+esc(p.by):'ej genomförd'}</span></div>`).join('')}</div>
+  ${devs.length?`<h2>Avvikelser</h2><div class="list">${devs.map(devRow).join('')}</div>`:''}
+  <h2>Händelselogg</h2>
+  <div class="tl">${run.events.map(e=>{const[c,t]=evText(e);return `<div class="${c}"><time>${fmt(e.t)}</time>${esc(t)}<em>${esc(e.user)}</em></div>`;}).join('')}</div>
+  ${can('arb')?`<section class="sec"><h3>Utskrift</h3><label class="cbrow"><input type="checkbox" data-f="withLog" ${UI.form.withLog!==false?'checked':''}>Ta med händelselogg</label><button class="btn btn-sec" data-a="printRun">${IC.printer}Skriv ut rondrapporten</button></section>`:''}
+  <p class="locknote">${IC.lock}Rapporten är låst. Avvikelser kan bara kompletteras med tillägg.</p>`;
+};
+
+function devText(d){
+  return [`Avvikelse ${d.no}`,`Händelsedatum: ${d.date}`,`Tidpunkt: ${d.time}`,`Plats: ${placeText(d)}`,`Rapporterad av: ${d.by}`,
+    `Händelsebeskrivning: ${d.qline?d.qline+'\n':''}${d.desc}`,`Händelseorsak: ${d.cause||'–'}`,`Omedelbara åtgärder: ${d.action||'–'}`,
+    `Allvarlighetsgrad: ${d.level==='follow'?'Uppföljning krävs':'Information'}`].join('\n');
+}
+V.devView=()=>{
+  const d=DB.devs.find(x=>x.id===UI.dev);if(!d)return V.home();
+  return `${backBtn(UI.back||'home','Tillbaka',UI.back==='report'?UI.rid:'')}
+  <div class="eyebrow">Avvikelse ${esc(d.no)}${d.runName?' · '+esc(d.runName):' · utanför rond'}</div>
+  <h1>${esc(placeText(d))}</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${d.level==='follow'?chip('Uppföljning krävs','warn'):chip('Information')}${chip(d.status,d.status==='Öppen'?'bad':'ok')}</div>
+  <dl class="fieldlist">
+    <dt>Händelsedatum</dt><dd>${esc(d.date)}</dd>
+    <dt>Tidpunkt</dt><dd>${esc(d.time)}</dd>
+    <dt>Plats</dt><dd>${esc(placeText(d))}</dd>
+    <dt>Rapporterad av</dt><dd><span class="sign">${esc(d.by)}</span></dd>
+    <dt>Händelse­beskrivning</dt><dd>${d.qline?`<span class="auto" style="display:block;margin-bottom:6px">${esc(d.qline)}</span>`:''}${esc(d.desc)}</dd>
+    <dt>Händelseorsak</dt><dd>${esc(d.cause||'–')}</dd>
+    <dt>Omedelbara åtgärder</dt><dd>${esc(d.action||'–')}</dd>
+    <dt>Allvarlighets­grad</dt><dd>${d.level==='follow'?'Uppföljning krävs':'Information'}</dd>
+  </dl>
+  ${d.addenda.map(a=>`<div class="photo-ph"><b>Tillägg ${esc(ymd(a.t).slice(5))} ${fmt(a.t)} · ${esc(a.by)}:</b> ${esc(a.text)}</div>`).join('')}
+  ${d.status==='Åtgärdad'?`<div class="banner ok">${IC.check}<div><b>Markerad som åtgärdad ${esc(ymd(d.closedAt))} ${fmt(d.closedAt)} av ${esc(d.closedBy)}</b>${esc(d.closeNote||'')}</div></div>`:''}
+  <div class="stack">
+    ${can('arb')&&d.status==='Öppen'?`<button class="btn btn-primary" data-a="closeDev" data-v="${d.id}">${IC.check}Markera som åtgärdad</button>`:''}
+    <button class="btn btn-sec" data-a="addendum" data-v="${d.id}">Lägg till tillägg</button>
+    ${can('arb')?`<button class="btn btn-sec" data-a="printDev" data-v="${d.id}">${IC.printer}Skriv ut</button>`:''}
+    ${can('arb')?`<button class="btn btn-ghost" data-a="copyDev" data-v="${d.id}">Kopiera som text för myndighetens system</button>`:''}
+  </div>
+  <p class="locknote">${IC.lock}Ursprungstexten kan inte ändras.</p>`;
+};
+V.closeDev=()=>`${backBtn('devView','Tillbaka')}
+  <h1>Markera som åtgärdad</h1>
+  <p class="muted">Påminnelserna till bevakningen upphör. Ditt användarnamn och tiden sparas.</p>
+  <label class="lbl" for="f-note">Vad har gjorts? (valfritt)</label>
+  <textarea id="f-note" data-f="note">${esc(UI.form.note||'')}</textarea>
+  <button class="btn btn-primary btn-big" data-a="doClose">${IC.check}Markera som åtgärdad</button>`;
+V.addendum=()=>`${backBtn('devView')}
+  <h1>Tillägg till avvikelse</h1>
+  <p class="muted">Ursprungstexten ändras inte. Tillägget sparas med tid och ditt användarnamn.</p>
+  <label class="lbl" for="f-add">Tillägg</label>
+  <textarea id="f-add" data-f="text">${esc(UI.form.text||'')}</textarea>
+  <button id="submitBtn" class="btn btn-primary btn-big" data-a="doAddendum" ${valid()?'':'disabled'}>Spara tillägg</button>`;
+
+V.devs=()=>{
+  const tab=UI.tab||'open',list=(tab==='open'?openDevs():DB.devs).slice().sort((a,b)=>b.t-a.t);
+  return `${backBtn('home','Startsidan')}<h1>Avvikelser</h1>
+  <div class="tabs"><button class="opt" data-a="tab" data-v="open" aria-pressed="${tab==='open'}">Öppna (${openDevs().length})</button><button class="opt" data-a="tab" data-v="all" aria-pressed="${tab==='all'}">Alla (${DB.devs.length})</button></div>
+  ${list.length?`<div class="list">${list.map(devRow).join('')}</div>`:'<p class="muted">Inga avvikelser.</p>'}`;
+};
+V.reports=()=>{
+  const list=runs().filter(r=>r.status==='done'||r.status==='aborted').sort((a,b)=>b.sched-a.sched);
+  return `${backBtn('home','Startsidan')}<h1>Rapporter</h1>
+  ${list.length?`<div class="list">${list.map(r=>`<div class="li click" data-a="report" data-v="${esc(r.id)}"><div class="t">${esc(r.time)}</div><div class="n"><b>${esc(r.name)}</b><span>${esc(r.day)} · ${DB.devs.filter(d=>d.runId===r.id).length} avvikelser</span>${chip(r.status==='done'?'Signerad':'Avbruten',r.status==='done'?'ok':'bad')}</div><div></div></div>`).join('')}</div>`:'<p class="muted">Inga rapporter ännu.</p>'}`;
+};
+
+/* ---- Användare ---- */
+V.users_admin=()=>`${backBtn('home','Startsidan')}<h1>Användare</h1>
+  ${can('adm')?`<button class="btn btn-primary" data-a="editUser" data-v="">${IC.plus}Ny användare</button>`:''}
+  <div class="list">${DB.users.map(u=>`<div class="li"><div class="t" style="font-size:18px">${esc(u.u)}</div><div class="n"><b>${ROLE[u.role]}</b>${u.locked?chip('Spärrad','bad'):''}</div>
+    <div class="acts">${u.locked?`<button class="btn btn-sec btn-small" data-a="unlockUser" data-v="${u.u}">${IC.lock}Lås upp</button>`:''}${can('adm')?`<button class="btn btn-sec btn-small" data-a="editUser" data-v="${u.u}">Ändra</button>`:''}</div></div>`).join('')}</div>
+  <p class="locknote">${IC.lock}Användarnamn är 4 bokstäver och 4 siffror. Inga andra personuppgifter sparas.</p>`;
+V.userEdit=()=>{const f=UI.form,isNew=!f.orig;
+  return `${backBtn('users')}<h1>${isNew?'Ny användare':'Ändra '+esc(f.orig)}</h1>
+  <div class="field"><label class="lbl" for="f-u">Användarnamn</label><input id="f-u" type="text" data-f="u" value="${esc(f.u||'')}" maxlength="8" autocapitalize="characters" placeholder="ABCD1234" ${isNew?'':'readonly'}></div>
+  <div class="field"><label class="lbl" for="f-p">PIN-kod (6 siffror)</label><input id="f-p" type="text" inputmode="numeric" data-f="pin" value="${esc(f.pin||'')}" maxlength="6"></div>
+  <div class="field"><label class="lbl" for="f-r">Roll</label><select id="f-r" data-f="role">${['bev','arb','adm'].map(r=>`<option value="${r}" ${f.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></div>
+  <button class="btn btn-primary btn-big" data-a="saveUser">Spara</button>
+  ${!isNew&&f.orig!==SES.u?`<button class="btn btn-danger" data-a="delUser">${IC.trash}${UI.confirm==='user'?'Bekräfta: radera användaren':'Radera användaren'}</button>`:''}`;
+};
+
+/* ---- Platsbibliotek ---- */
+V.places=()=>{
+  const fc=UI.fcat??'*';
+  const list=DB.places.filter(p=>fc==='*'||(p.cat||'')===fc);
+  return `${backBtn('home','Startsidan')}<h1>Platsbibliotek</h1>
+  <section class="sec"><h3>Kategorier</h3>
+    <div class="chips">${DB.cats.map(c=>`<span class="chip" style="font-size:16px;padding:6px 12px">${esc(c.name)} <button class="back" style="padding:0 0 0 4px" data-a="delCat" data-v="${c.id}" aria-label="Ta bort kategori ${esc(c.name)}">×</button></span>`).join('')}</div>
+    <div class="inline"><input type="text" data-f="newCat" placeholder="Ny kategori" value="${esc(UI.form.newCat||'')}"><button class="btn btn-sec btn-small" data-a="addCat">${IC.plus}Lägg till</button></div>
+  </section>
+  <div class="inline"><select data-f="_fcat" data-rr aria-label="Filtrera på kategori"><option value="*">Alla kategorier</option>${DB.cats.map(c=>`<option value="${c.id}" ${fc===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="" ${fc===''?'selected':''}>Utan kategori</option></select>
+    <button class="btn btn-primary btn-small" data-a="editPlace" data-v="">${IC.plus}Ny plats</button></div>
+  <div class="list">${list.map(p=>`<div class="li click" data-a="editPlace" data-v="${p.id}"><div class="t" style="font-size:18px">${esc(p.pid)}</div><div class="n"><b>${esc(p.name)}</b><span>${esc(p.where)} · ${esc(catName(p.cat))}</span>${p.active?'':chip('Inaktiv','bad')}</div><div class="muted" style="font-size:14px">${DB.rounds.filter(r=>r.visits.some(v=>v.placeId===p.id)).length} ronder</div></div>`).join('')||'<div class="li"><div></div><div class="n"><span>Inga platser.</span></div><div></div></div>'}</div>`;
+};
+V.placeEdit=()=>{const f=UI.form,isNew=!f.id;
+  return `${backBtn('places')}<h1>${isNew?'Ny plats':esc(f.pid)+' · '+esc(f.name)}</h1>
+  <div class="field"><label class="lbl" for="f-n">Namn</label><input id="f-n" type="text" data-f="name" value="${esc(f.name||'')}" placeholder="T.ex. Lastkaj"></div>
+  <div class="field"><label class="lbl" for="f-w">Placering</label><input id="f-w" type="text" data-f="where" value="${esc(f.where||'')}" placeholder="T.ex. Baksidan, port 1–4"></div>
+  <div class="field"><label class="lbl" for="f-c">Kategori</label><select id="f-c" data-f="cat"><option value="">Utan kategori</option>${DB.cats.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+  <label class="cbrow"><input type="checkbox" data-f="active" ${f.active!==false?'checked':''}>Aktiv (kan väljas i ronder)</label>
+  ${isNew?'<p class="muted">Punkt-ID och kod skapas när platsen sparas.</p>':`<dl class="kv"><dt>Punkt-ID</dt><dd>${esc(f.pid)}</dd><dt>Kod</dt><dd>${esc(f.code)}</dd></dl>
+    <button class="btn btn-ghost" data-a="newPlaceCode">${UI.confirm==='code'?'Bekräfta: den gamla etiketten slutar fungera':'Skapa ny kod (vid förlorad eller kopierad etikett)'}</button>`}
+  <button class="btn btn-primary btn-big" data-a="savePlace">Spara</button>`;
+};
+
+/* ---- Rondbyggare ---- */
+V.rounds=()=>`${backBtn('home','Startsidan')}<h1>Ronder</h1>
+  <button class="btn btn-primary" data-a="editRound" data-v="">${IC.plus}Ny rond</button>
+  <div class="list">${DB.rounds.map(r=>`<div class="li"><div class="t" style="font-size:18px">${esc(r.times.join(' '))}</div><div class="n"><b>${esc(r.name)}</b><span>${esc(ruleText(r))} · ${r.visits.length} besök</span>${r.active?chip('Aktiv','ok'):chip('Inaktiv')}</div>
+    <div class="acts"><button class="btn btn-sec btn-small" data-a="editRound" data-v="${r.id}">Ändra</button><button class="btn btn-ghost btn-small" data-a="copyRound" data-v="${r.id}">Kopiera</button></div></div>`).join('')}</div>
+  <p class="muted">Ändringar gäller kommande ronder. Rapporter som redan är klara visar ronden som den var när den gicks.</p>`;
+V.roundEdit=()=>{
+  const f=UI.form,R=f.rule;
+  const visits=f.visits.map((v,i)=>{const p=place(v.placeId)||{};return `<div class="vrow">
+    <div class="hd"><b>${i+1}. ${esc(p.name)} <span class="muted" style="font-size:15px">${esc(p.pid)}</span></b>
+      <span class="acts"><button class="btn btn-ghost btn-small" data-a="mvVisit" data-i="${i}" data-v="-1" aria-label="Flytta upp" ${i===0?'disabled':''}>${IC.up}</button><button class="btn btn-ghost btn-small" data-a="mvVisit" data-i="${i}" data-v="1" aria-label="Flytta ner" ${i===f.visits.length-1?'disabled':''}>${IC.down}</button><button class="btn btn-ghost btn-small" data-a="rmVisit" data-i="${i}" aria-label="Ta bort besöket">${IC.trash}</button></span></div>
+    <div class="field"><label class="lbl">Syfte med besöket</label><textarea data-f="visits.${i}.purpose" style="min-height:70px">${esc(v.purpose)}</textarea></div>
+    <div class="chips"><button class="opt" data-a="setCheck" data-i="${i}" data-v="presence" aria-pressed="${v.check==='presence'}">Närvaro räcker</button><button class="opt" data-a="setCheck" data-i="${i}" data-v="question" aria-pressed="${v.check==='question'}">Frågeställning ska besvaras</button></div>
+    ${v.check==='question'?`<div class="grid2" style="grid-template-columns:2fr 1fr"><div class="field"><label class="lbl">Fråga (ja/nej)</label><input type="text" data-f="visits.${i}.q" value="${esc(v.q)}" placeholder="T.ex. Är dörren låst?"></div>
+      <div class="field"><label class="lbl">Avvikande svar</label><select data-f="visits.${i}.bad"><option ${v.bad==='Ja'?'selected':''}>Ja</option><option ${v.bad==='Nej'?'selected':''}>Nej</option></select></div></div>`:''}
+  </div>`;}).join('');
+  return `${backBtn('rounds')}<h1>${f.id?'Ändra rond':'Ny rond'}</h1>
+  <div class="field"><label class="lbl" for="f-rn">Namn</label><input id="f-rn" type="text" data-f="name" value="${esc(f.name||'')}" placeholder="T.ex. Låsrond"></div>
+  <section class="sec"><h3>Schema</h3>
+    <div class="field"><span class="lbl">Starttider</span>
+      ${f.times.map((t,i)=>`<div class="inline"><input type="time" data-f="times.${i}" value="${esc(t)}" aria-label="Starttid ${i+1}">${f.times.length>1?`<button class="btn btn-ghost btn-small" data-a="rmTime" data-i="${i}" aria-label="Ta bort tiden">${IC.trash}</button>`:''}</div>`).join('')}
+      <button class="btn btn-ghost btn-small" style="align-self:flex-start" data-a="addTime">${IC.plus}Lägg till starttid</button></div>
+    <div class="field"><label class="lbl" for="f-rt">Upprepning</label>
+      <select id="f-rt" data-f="rule.type" data-rr>${[['daily','Dagligen'],['weekdays','Vardagar (mån–fre)'],['weekend','Helger (lör–sön)'],['days','Valda veckodagar'],['monthDate','Månatligen, datum'],['monthNth','Månatligen, veckodag']].map(([v,l])=>`<option value="${v}" ${R.type===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    ${R.type==='days'?`<div class="days">${WD.map((d,i)=>`<button class="opt" data-a="toggleDay" data-v="${i+1}" aria-pressed="${(R.days||[]).includes(i+1)}">${d}</button>`).join('')}</div>`:''}
+    ${R.type==='monthDate'?`<div class="field"><label class="lbl" for="f-md">Datum i månaden</label><input id="f-md" type="number" min="1" max="31" data-f="rule.date" data-num value="${R.date||1}"><p class="muted" style="font-size:15px">Datum 29–31 blir sista dagen i kortare månader.</p></div>`:''}
+    ${R.type==='monthNth'?`<div class="grid2"><select data-f="rule.nth" data-num aria-label="Vilken i månaden">${[1,2,3,4,5].map(n=>`<option value="${n}" ${R.nth===n?'selected':''}>${NTH[n]}</option>`).join('')}</select><select data-f="rule.wd" data-num aria-label="Veckodag">${WDL.map((d,i)=>`<option value="${i+1}" ${R.wd===i+1?'selected':''}>${d}en</option>`).join('')}</select></div>`:''}
+    <div class="grid2"><div class="field"><label class="lbl" for="f-fr">Gäller från (valfritt)</label><input id="f-fr" type="date" data-f="from" value="${esc(f.from||'')}"></div>
+      <div class="field"><label class="lbl" for="f-to">Gäller till (valfritt)</label><input id="f-to" type="date" data-f="to" value="${esc(f.to||'')}"></div></div>
+    <p class="muted" style="font-size:15px">Rond-dygnet börjar ${esc(DB.settings.dygnStart)}. En rond före den tiden hör till föregående dygn.</p>
+  </section>
+  <section class="sec"><h3>Platsbesök i ordning</h3>
+    ${visits||'<p class="muted">Inga besök ännu.</p>'}
+    <div class="inline"><select data-f="_add" aria-label="Välj plats att lägga till"><option value="">Välj plats …</option>${placeOptions(f._add)}</select><button class="btn btn-sec btn-small" data-a="addVisit">${IC.plus}Lägg till besök</button></div>
+  </section>
+  <label class="cbrow"><input type="checkbox" data-f="active" ${f.active?'checked':''}>Aktiv (schemaläggs)</label>
+  <button class="btn btn-primary btn-big" data-a="saveRound">Spara ronden</button>
+  ${f.id?`<button class="btn btn-danger" data-a="delRound">${IC.trash}${UI.confirm==='round'?'Bekräfta: radera ronden':'Radera ronden'}</button>`:''}`;
+};
+
+/* ---- Etiketter ---- */
+function labelHTML(p,type,edges){
+  if(!p)return `<div class="lab${edges?' edge':''}"></div>`;
+  const obj=esc(DB.settings.objekt);
+  if(type==='c128')return `<div class="lab bc${edges?' edge':''}"><div class="code">${C128.svg(p.code)}</div><div class="txt"><b>${esc(p.name)} · ${esc(p.pid)}</b><span>${esc(p.where)}</span><small>${obj}</small></div></div>`;
+  return `<div class="lab qr${edges?' edge':''}"><div class="code">${QR.svg(p.code,2)}</div><div class="txt"><b>${esc(p.name)}</b><span>${esc(p.where)}</span><em>${esc(p.pid)}</em><small>${obj}</small></div></div>`;
+}
+function sheetsHTML(){
+  const f=UI.form,sel=DB.places.filter(p=>f.sel[p.id]);
+  const cells=Array(f.start-1).fill(null).concat(sel);const out=[];
+  for(let i=0;i<cells.length;i+=24){const c=cells.slice(i,i+24);while(c.length<24)c.push(null);out.push(`<div class="sheet">${c.map(p=>labelHTML(p,f.type,f.edges)).join('')}</div>`);}
+  return out.join('')||`<div class="sheet">${Array(24).fill(null).map(()=>labelHTML(null,f.type,f.edges)).join('')}</div>`;
+}
+V.labels=()=>{
+  const f=UI.form,fc=f.cat??'*',vis=DB.places.filter(p=>p.active&&(fc==='*'||(p.cat||'')===fc));
+  const n=DB.places.filter(p=>f.sel[p.id]).length,sheets=Math.max(1,Math.ceil((f.start-1+n)/24));
+  return `${backBtn('home','Startsidan')}<h1>Etiketter</h1>
+  <p class="muted">Etikettark A4 med 3 × 8 etiketter (70 × 37,1 mm) utan marginaler.</p>
+  <section class="sec"><h3>1 · Kodtyp</h3>
+    <div class="chips"><button class="opt" data-a="setF" data-k="type" data-v="qr" aria-pressed="${f.type==='qr'}">QR-kod</button><button class="opt" data-a="setF" data-k="type" data-v="c128" aria-pressed="${f.type==='c128'}">Streckkod (Code 128)</button></div></section>
+  <section class="sec"><h3>2 · Platser (${n} valda)</h3>
+    <div class="inline"><select data-f="cat" data-rr aria-label="Filtrera på kategori"><option value="*">Alla kategorier</option>${DB.cats.map(c=>`<option value="${c.id}" ${fc===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+      <button class="btn btn-ghost btn-small" data-a="selAll" data-v="1">Markera visade</button><button class="btn btn-ghost btn-small" data-a="selAll" data-v="0">Avmarkera visade</button></div>
+    <div>${vis.map(p=>`<label class="cbrow"><input type="checkbox" data-a="togSel" data-v="${p.id}" ${f.sel[p.id]?'checked':''}><span><b>${esc(p.pid)}</b> ${esc(p.name)} <span class="muted">· ${esc(catName(p.cat))}</span></span></label>`).join('')||'<p class="muted">Inga aktiva platser i kategorin.</p>'}</div></section>
+  <section class="sec"><h3>3 · Startposition på arket</h3>
+    <p class="muted" style="font-size:15px">Välj första lediga etikett om arket redan är delvis använt.</p>
+    <div class="posgrid">${Array.from({length:24},(_,i)=>`<button data-a="setStart" data-v="${i+1}" class="${f.start===i+1?'on':i+1<f.start?'used':''}">${i+1}</button>`).join('')}</div>
+    <label class="cbrow"><input type="checkbox" data-f="edges" data-rr ${f.edges?'checked':''}>Visa etikettkanter (för provutskrift på vanligt papper)</label></section>
+  <section class="sec"><h3>4 · Förhandsvisning · ${sheets} ${sheets===1?'ark':'ark'}</h3>
+    <div class="sheet-prev">${sheetsHTML()}</div>
+    <div class="banner info">${IC.alert}<div><b>Skriv ut med skala 100 % och marginaler Inga.</b>Gör första gången en provutskrift på vanligt papper och håll den mot etikettarket i ljuset.</div></div>
+    <button class="btn btn-primary btn-big" data-a="print" ${n?'':'disabled'}>${IC.tag}Skriv ut ${n} ${n===1?'etikett':'etiketter'}</button></section>`;
+};
+
+/* ---- Månadsnyckel (admin) ---- */
+V.keyAdmin=()=>`${backBtn('home','Startsidan')}<h1>Månadsnyckel</h1>
+  <p class="muted">Låt bevakningens telefoner skanna koden. Nyckeln används för att kryptera rapporterna och byts varje månad.</p>
+  ${DB.key.id!==monthKey()?`<div class="banner bad">${IC.key}<div><b>Nyckeln gäller ${esc(DB.key.id)} och har gått ut.</b>Skapa en ny nyckel för ${monthKey()}.</div></div>`:''}
+  <div class="qrbox">${QR.svg('RNDKEY:'+DB.key.id+':'+DB.key.secret,2)}</div>
+  <dl class="kv"><dt>Gäller</dt><dd>${esc(DB.key.id)}</dd><dt>Skapad</dt><dd>${esc(ymd(DB.key.at))} ${fmt(DB.key.at)}</dd></dl>
+  <button class="btn btn-sec" data-a="newKey">${UI.confirm==='key'?'Bekräfta: alla enheter måste läsa in den nya nyckeln':'Skapa ny nyckel för '+monthKey()}</button>`;
+
+/* ---- Inställningar ---- */
+V.settings=()=>{const f=UI.form;
+  return `${backBtn('home','Startsidan')}<h1>Inställningar</h1>
+  ${can('adm')?`<section class="sec"><h3>Objekt</h3>
+    <div class="field"><label class="lbl" for="f-o">Objektets namn</label><input id="f-o" type="text" data-f="objekt" value="${esc(f.objekt)}"></div>
+    <div class="grid2"><div class="field"><label class="lbl" for="f-d">Rond-dygnet börjar</label><input id="f-d" type="time" data-f="dygnStart" value="${esc(f.dygnStart)}"></div>
+      <div class="field"><label class="lbl" for="f-l">Larm efter (minuter)</label><input id="f-l" type="number" min="5" max="180" data-f="lateMin" data-num value="${f.lateMin}"></div></div>
+    <button class="btn btn-primary" data-a="saveSettings">Spara</button></section>`:''}
+  <section class="sec"><h3>Den här enheten</h3>
+    <dl class="kv"><dt>Roll</dt><dd>${DEVN[DEV.role]}</dd><dt>Nyckel</dt><dd>${keyOk()?esc(DB.key.id):'Saknas'}</dd><dt>Version</dt><dd>${VERSION}</dd></dl>
+    <button class="btn btn-sec" data-a="device">${IC.phone}Ändra enhetens roll</button></section>`;
+};
+
+/* ---------- Validering ---------- */
+function valid(){
+  const f=UI.form;
+  switch(UI.view){
+    case 'reason':case 'skip':return !!(f.reason||'').trim();
+    case 'addendum':return !!(f.text||'').trim();
+    case 'dev':return !!((f.desc||'').trim()&&f.level&&f.date&&f.time&&(f.ctx==='round'||f.placeId||(f.prec||'').trim()));
+  }return true;
+}
+
+/* ---------- Åtgärder ---------- */
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>el.hidden=true,2800);}
+function go(view,extra={}){stopCam();UI=Object.assign({view,form:{}},extra);render();window.scrollTo(0,0);}
+const setPath=(o,path,val)=>{const k=path.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=val;};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const A={
+  setDevice:v=>{const first=!DEV.role;DEV.role=v;save();toast(`Enheten är nu ${DEVN[v].toLowerCase()}`);
+    if(SES&&!canLoginHere(DB.users.find(u=>u.u===SES.u)))SES=null;if(first||!SES)go('users');else A.settings();},
+  pickUser:v=>go('pin',{user:v,pin:'',err:''}),
+  toUsers:()=>go('users'),
+  unlockSelf:()=>{const u=DB.users.find(x=>x.u===UI.user);u.locked=false;u.fails=0;save();go('pin',{user:u.u,pin:''});},
+  digit:v=>{if((UI.pin||'').length>=6)return;UI.pin=(UI.pin||'')+v;UI.err='';render();if(UI.pin.length===6)setTimeout(verify,150);},
+  backspace:()=>{UI.pin=(UI.pin||'').slice(0,-1);render();},
+  clearPin:()=>{UI.pin='';render();},
+  lock:()=>{const r=activeRun();if(r){pauseRun(r);DB.flash=`${r.name} ${r.time} är pausad. Appen är låst.`;}SES=null;save();go('users');},
+  home:()=>go('home'),
+  loadKey:()=>go('scan',{mode:'key'}),
+  simKey:()=>acceptKey('RNDKEY:'+DB.key.id+':'+DB.key.secret),
+  expireKey:()=>{DEV.keyId=null;save();toast('Nyckeln är nu ogiltig på enheten');go('home');},
+  start:v=>{
+    if(!keyOk())return go('scan',{mode:'key'});
+    if(cur())return toast('Avsluta den pågående ronden först');
+    const inst=instances().find(i=>i.id===v);if(!inst)return toast('Ronden finns inte i dygnets schema');
+    const run=newRun(inst);run.startedAt=now();DB.runs[run.id]=run;log(run,'start',{late:Math.round((run.startedAt-run.sched)/60000)});save();go('round');
+  },
+  round:()=>go('round'),
+  paused:()=>go('paused'),
+  report:v=>go('report',{rid:v,back:UI.view==='reports'?'reports':'home'}),
+  scan:()=>go('scan',{mode:'point'}),
+  simScan:v=>onCode(v,'kamera'),
+  manualCode:()=>{const c=(UI.form.code||'').trim();if(!c)return toast('Skriv in punkt-ID eller kod');onCode(c,'manuell');},
+  skip:()=>go('skip'),
+  quick:v=>{UI.form.reason=v;render();},
+  doSkip:()=>{const run=activeRun(),p=run.visits[run.idx];p.status='missed';p.reason=UI.form.reason.trim();p.by=SES.u;p.t=now();log(run,'missed',{name:p.name,reason:p.reason});advance(run);},
+  answer:v=>{const run=activeRun(),p=run.visits[run.idx];
+    if(v===p.bad)return go('dev',{form:{ctx:'round',date:ymd(now()),time:fmt(now()),level:'follow',fromQ:true,ans:v,qline:`Kontrollfråga: ${p.q} Svar: ${v}`}});
+    p.answer=v;log(run,'answer',{name:p.name,q:p.q,ans:v,bad:false});save();render();},
+  next:()=>advance(activeRun()),
+  dev:()=>go('dev',{form:{ctx:'round',date:ymd(now()),time:fmt(now()),level:null}}),
+  freeDev:()=>go('dev',{form:{ctx:'free',date:ymd(now()),time:fmt(now()),level:null,placeId:''}}),
+  setF:(v,el)=>{UI.form[el.dataset.k]=v||null;render();},
+  doDev:()=>{
+    const f=UI.form;let run=null,label,link;
+    if(f.ctx==='round'){run=activeRun();const rp=roundPlace(run);label=rp.label;link=rp.link;}
+    else{const p=place(f.placeId);label=p?p.name:'';link=p?p.id:null;}
+    const t=now();const d=makeDev({date:f.date,time:f.time,placeLabel:label,prec:(f.prec||'').trim(),placeId:link,desc:f.desc.trim(),cause:(f.cause||'').trim(),action:(f.action||'').trim(),level:f.level,qline:f.qline,by:SES.u,t,run});
+    if(run){if(f.fromQ){const p=run.visits[run.idx];p.answer=f.ans;log(run,'answer',{name:p.name,q:p.q,ans:f.ans,bad:true});}log(run,'deviation',{dev:d.id,no:d.no});}
+    save();toast(`Avvikelse ${d.no} är skickad`);go(run?'round':'home');
+  },
+  pause:()=>{const r=activeRun();pauseRun(r);DB.flash=`${r.name} ${r.time} är pausad. Appen är låst.`;SES=null;save();go('users');},
+  reason:v=>go('reason',{mode:v}),
+  doResume:()=>{const r=pausedRun();if(r.pausedBy!==SES.u)log(r,'takeover',{from:r.pausedBy});log(r,'resume',{reason:UI.form.reason.trim()});r.status='active';r.pausedBy=null;save();go('round');},
+  doAbort:()=>{const r=pausedRun();if(r.pausedBy!==SES.u)log(r,'takeover',{from:r.pausedBy});log(r,'abort',{reason:UI.form.reason.trim()});r.status='aborted';r.endedAt=now();save();go('report',{rid:r.id});},
+  doFinish:()=>{const r=activeRun();log(r,'finish');r.status='done';r.endedAt=now();save();toast('Rapporten är signerad');go('report',{rid:r.id});},
+  devView:v=>{const keep=['closeDev','addendum'].includes(UI.view);go('devView',{dev:v||UI.dev,back:keep?UI.back:(['devs','report','round'].includes(UI.view)?UI.view:'home'),rid:UI.rid,tab:UI.tab});},
+  closeDev:v=>go('closeDev',{dev:v,back:UI.back,rid:UI.rid}),
+  doClose:()=>{const d=DB.devs.find(x=>x.id===UI.dev);d.status='Åtgärdad';d.closedBy=SES.u;d.closedAt=now();d.closeNote=(UI.form.note||'').trim();
+    notify({to:d.by,by:SES.u,text:`Din avvikelse ${d.no} (${placeText(d)}) är markerad som åtgärdad av ${SES.u}.`});save();toast('Avvikelsen är åtgärdad');go('devView',{dev:d.id,back:UI.back,rid:UI.rid});},
+  addendum:v=>go('addendum',{dev:v,back:UI.back,rid:UI.rid}),
+  doAddendum:()=>{const d=DB.devs.find(x=>x.id===UI.dev);d.addenda.push({t:now(),by:SES.u,text:UI.form.text.trim()});save();toast('Tillägget är sparat');go('devView',{dev:d.id,back:UI.back,rid:UI.rid});},
+  copyDev:v=>{const t=devText(DB.devs.find(x=>x.id===v));
+    const fb=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Texten är kopierad');}catch(e){toast('Kunde inte kopiera');}ta.remove();};
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Texten är kopierad'),fb);else fb();},
+  devs:()=>go('devs'),
+  tab:v=>{UI.tab=v;render();},
+  reports:()=>go('reports'),
+  /* användare */
+  users:()=>go('users_admin'),
+  unlockUser:v=>{const u=DB.users.find(x=>x.u===v);u.locked=false;u.fails=0;save();toast(`${v} är upplåst`);render();},
+  editUser:v=>{const u=DB.users.find(x=>x.u===v);go('userEdit',{form:u?{orig:u.u,u:u.u,pin:u.pin,role:u.role}:{u:'',pin:'',role:'bev'}});},
+  saveUser:()=>{const f=UI.form,u=(f.u||'').trim().toUpperCase();
+    if(!/^[A-ZÅÄÖ]{4}[0-9]{4}$/.test(u))return toast('Användarnamnet ska vara 4 bokstäver och 4 siffror');
+    if(!/^[0-9]{6}$/.test(f.pin||''))return toast('PIN-koden ska vara 6 siffror');
+    if(!f.orig&&DB.users.some(x=>x.u===u))return toast('Användarnamnet finns redan');
+    if(f.orig===SES.u&&f.role!=='adm')return toast('Du kan inte ta bort din egen administratörsroll');
+    if(f.orig){const x=DB.users.find(y=>y.u===f.orig);x.pin=f.pin;x.role=f.role;}else DB.users.push({u,pin:f.pin,role:f.role,fails:0,locked:false});
+    save();toast('Användaren är sparad');go('users_admin');},
+  delUser:()=>{if(UI.confirm!=='user'){UI.confirm='user';return render();}DB.users=DB.users.filter(x=>x.u!==UI.form.orig);save();toast('Användaren är raderad');go('users_admin');},
+  /* platser */
+  places:()=>go('places'),
+  addCat:()=>{const n=(UI.form.newCat||'').trim();if(!n)return;DB.cats.push({id:uid(),name:n});save();UI.form.newCat='';render();},
+  delCat:v=>{DB.places.forEach(p=>{if(p.cat===v)p.cat='';});DB.cats=DB.cats.filter(c=>c.id!==v);save();render();},
+  editPlace:v=>{const p=place(v);go('placeEdit',{form:p?clone(p):{name:'',where:'',cat:UI.fcat&&UI.fcat!=='*'?UI.fcat:'',active:true}});},
+  newPlaceCode:()=>{if(UI.confirm!=='code'){UI.confirm='code';return render();}UI.form.code=newCode();UI.confirm=null;toast('Ny kod skapad. Spara och skriv ut en ny etikett.');render();},
+  savePlace:()=>{const f=UI.form;if(!(f.name||'').trim())return toast('Platsen behöver ett namn');
+    if(f.id){Object.assign(place(f.id),{name:f.name.trim(),where:(f.where||'').trim(),cat:f.cat||'',active:f.active!==false,code:f.code});}
+    else DB.places.push({id:uid(),pid:nextPid(),name:f.name.trim(),where:(f.where||'').trim(),cat:f.cat||'',code:newCode(),active:f.active!==false});
+    save();toast('Platsen är sparad');go('places');},
+  /* ronder */
+  rounds:()=>go('rounds'),
+  editRound:v=>{const r=DB.rounds.find(x=>x.id===v);go('roundEdit',{form:r?clone(r):{name:'',times:['06:00'],rule:{type:'daily',days:[],date:1,nth:1,wd:1},from:'',to:'',visits:[],active:true}});},
+  copyRound:v=>{const r=clone(DB.rounds.find(x=>x.id===v));r.id=uid();r.name+=' (kopia)';r.active=false;DB.rounds.push(r);save();toast('Kopian är skapad som inaktiv');render();},
+  addTime:()=>{UI.form.times.push('');render();},
+  rmTime:(v,el)=>{UI.form.times.splice(+el.dataset.i,1);render();},
+  toggleDay:v=>{const R=UI.form.rule,d=+v;R.days=R.days||[];R.days=R.days.includes(d)?R.days.filter(x=>x!==d):R.days.concat(d);render();},
+  addVisit:()=>{const id=UI.form._add;if(!id)return toast('Välj en plats först');UI.form.visits.push({placeId:id,purpose:'',check:'presence',q:'',bad:'Nej'});UI.form._add='';render();},
+  rmVisit:(v,el)=>{UI.form.visits.splice(+el.dataset.i,1);render();},
+  mvVisit:(v,el)=>{const i=+el.dataset.i,j=i+(+v),a=UI.form.visits;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render();},
+  setCheck:(v,el)=>{UI.form.visits[+el.dataset.i].check=v;render();},
+  saveRound:()=>{const f=UI.form;
+    if(!(f.name||'').trim())return toast('Ronden behöver ett namn');
+    f.times=f.times.filter(Boolean);if(!f.times.length){f.times=[''];return toast('Ange minst en starttid');}
+    if(f.rule.type==='days'&&!(f.rule.days||[]).length)return toast('Välj minst en veckodag');
+    if(!f.visits.length)return toast('Lägg till minst ett platsbesök');
+    const bad=f.visits.findIndex(v=>!v.purpose.trim()||(v.check==='question'&&!v.q.trim()));
+    if(bad>=0)return toast(`Besök ${bad+1}: skriv syfte${f.visits[bad].check==='question'?' och fråga':''}`);
+    if(f.from&&f.to&&f.to<f.from)return toast('Slutdatum ligger före startdatum');
+    const r=clone(f);delete r._add;r.name=r.name.trim();
+    if(r.id){const i=DB.rounds.findIndex(x=>x.id===r.id);DB.rounds[i]=r;}else{r.id=uid();DB.rounds.push(r);}
+    save();toast('Ronden är sparad');go('rounds');},
+  delRound:()=>{if(UI.confirm!=='round'){UI.confirm='round';return render();}DB.rounds=DB.rounds.filter(x=>x.id!==UI.form.id);save();toast('Ronden är raderad');go('rounds');},
+  /* etiketter */
+  labels:()=>{const sel={};DB.places.filter(p=>p.active).forEach(p=>sel[p.id]=true);go('labels',{form:{type:'qr',sel,start:1,edges:false,cat:'*'}});},
+  togSel:v=>{UI.form.sel[v]=!UI.form.sel[v];render();},
+  selAll:v=>{const fc=UI.form.cat;DB.places.filter(p=>p.active&&(fc==='*'||(p.cat||'')===fc)).forEach(p=>UI.form.sel[p.id]=v==='1');render();},
+  setStart:v=>{UI.form.start=+v;render();},
+  print:()=>doPrint(sheetsHTML(),'labels'),
+  /* nyckel och inställningar */
+  keyAdmin:()=>go('keyAdmin'),
+  newKey:()=>{if(UI.confirm!=='key'){UI.confirm='key';return render();}DB.key={id:monthKey(),secret:newCode().slice(4)+newCode().slice(4),at:now()};save();toast('Ny nyckel skapad');go('keyAdmin');},
+  settings:()=>go('settings',{form:{objekt:DB.settings.objekt,dygnStart:DB.settings.dygnStart,lateMin:DB.settings.lateMin}}),
+  saveSettings:()=>{const f=UI.form;if(!(f.objekt||'').trim()||!f.dygnStart)return toast('Fyll i objekt och dygnsstart');
+    DB.settings.objekt=f.objekt.trim();DB.settings.dygnStart=f.dygnStart;DB.settings.lateMin=Math.max(5,+f.lateMin||30);save();toast('Inställningarna är sparade');render();},
+  device:()=>go('setup')
+};
+function pauseRun(r){log(r,'pause');r.status='paused';r.pausedBy=SES.u;r.pausedAt=now();}
+function advance(run){run.idx++;save();if(run.idx>=run.visits.length){run.idx=run.visits.length-1;go('finish');}else go('round');}
+function verify(){
+  const u=DB.users.find(x=>x.u===UI.user);
+  if(UI.pin===u.pin){u.fails=0;SES={u:u.u,role:u.role};DB.flash=null;save();return go(pausedRun()?'paused':'home');}
+  u.fails=(u.fails||0)+1;
+  if(u.fails>=MAX_FAIL){u.locked=true;save();return go('pin',{user:u.u,pin:''});}
+  save();UI.pin='';UI.err=`Fel PIN-kod. ${MAX_FAIL-u.fails} försök kvar.`;render();
+}
+function acceptKey(raw){
+  if(raw!=='RNDKEY:'+DB.key.id+':'+DB.key.secret)return toast('Nyckeln är ogiltig eller gammal');
+  if(DB.key.id!==monthKey())return toast('Nyckeln har gått ut. Be administratören skapa en ny.');
+  DEV.keyId=DB.key.id;save();toast(`Månadsnyckel ${DB.key.id} inläst`);go('home');
+}
+function onCode(raw,how){
+  raw=String(raw||'').trim();if(!raw)return;
+  if(raw.startsWith('RNDKEY:'))return UI.view==='scan'&&UI.mode==='key'?acceptKey(raw):toast('Det här är en månadsnyckel. Läs in den från startsidan.');
+  const run=activeRun();if(!run)return toast('Ingen rond pågår');
+  const s=raw.toUpperCase(),p=DB.places.find(x=>x.code===s||x.pid===s);
+  const exp=run.visits[run.idx];
+  if(!p){log(run,'unknown');save();toast('Koden hör inte till det här objektet');return go('round');}
+  if(p.id===exp.placeId&&exp.status!=='ok'){exp.status='ok';exp.t=now();exp.by=SES.u;log(run,'scan',{pid:p.pid,name:p.name,how});save();toast(`${p.name} registrerad`);return go('round');}
+  if(p.id===exp.placeId){toast('Punkten är redan registrerad');return go('round');}
+  const j=run.visits.findIndex((v,k)=>k>run.idx&&v.placeId===p.id);
+  if(j<0){toast(run.visits.some(v=>v.placeId===p.id)?'Punkten är redan hanterad':'Den punkten ingår inte i den här ronden');return go('round');}
+  log(run,'order',{name:p.name,exp:exp.name});save();go('order',{placeId:p.id});
+}
+
+/* ---------- Kamera och skanner ---------- */
+let CAM=null;
+function stopCam(){if(!CAM)return;clearInterval(CAM.timer);CAM.stream&&CAM.stream.getTracks().forEach(t=>t.stop());CAM=null;}
+async function startCam(){
+  const v=document.getElementById('cam'),msg=document.getElementById('camMsg');if(!v||CAM)return;
+  CAM={};
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    if(!CAM||UI.view!=='scan'){stream.getTracks().forEach(t=>t.stop());return;}
+    CAM.stream=stream;v.srcObject=stream;await v.play();if(msg)msg.textContent='';
+    const det=new BarcodeDetector({formats:['qr_code','code_128']});
+    CAM.timer=setInterval(async()=>{if(!CAM||CAM.busy)return;CAM.busy=true;try{const r=await det.detect(v);if(r.length){const val=r[0].rawValue;stopCam();onCode(val,'kamera');}}catch(e){}if(CAM)CAM.busy=false;},300);
+  }catch(e){if(msg)msg.textContent='Kameran kunde inte startas. Använd skannern, skriv in koden eller testknapparna.';}
+}
+/* Inbyggd skanner (tangentbordsläge): tecken som kommer snabbt följt av Enter */
+const KB={buf:'',last:0};
+document.addEventListener('keydown',e=>{
+  if(!SES||!activeRun()||!['round','scan','order'].includes(UI.view))return;
+  const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;
+  const t=now();if(t-KB.last>120)KB.buf='';KB.last=t;
+  if(e.key==='Enter'){if(KB.buf.length>=3){const b=KB.buf;KB.buf='';e.preventDefault();onCode(b,'skanner');}return;}
+  if(e.key.length===1)KB.buf+=e.key;
+});
+
+
+/* ================= v2.1: utskrift, månadsexport, inläsning, rensning ================= */
+const ts=t=>{const d=new Date(t);return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());};
+const tsShort=t=>t?ymd(t)+' '+fmt(t):'–';
+const isDone=r=>r.status==='done'||r.status==='aborted';
+const PRINT_CSS=`.doc{font-family:'Jost','Avenir Next',Arial,sans-serif;color:#000;font-size:10.5pt;line-height:1.4;background:#fff}
+.doc+.doc{break-before:page}
+.doc .dh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.6mm solid #000;padding-bottom:2mm;margin-bottom:5mm;gap:6mm}
+.doc .dh b{font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.doc .dh .ob{font-size:12pt;font-weight:700}
+.doc .dh span{font-size:10pt;font-weight:700;text-align:right}
+.doc h1{font-size:17pt;margin:0 0 4mm;line-height:1.15;color:#000}
+.doc h2{font-size:9.5pt;text-transform:uppercase;letter-spacing:.1em;margin:7mm 0 2mm;color:#000;border-bottom:.2mm solid #888;padding-bottom:1mm}
+.doc table{border-collapse:collapse;width:100%}
+.doc td,.doc th{text-align:left;vertical-align:top;padding:1.4mm 2.5mm 1.4mm 0;border-bottom:.2mm solid #ddd}
+.doc th{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:#333;font-weight:600}
+.doc .kvt th{width:42mm}
+.doc td{white-space:pre-wrap}
+.doc tr{break-inside:avoid}
+.doc .muted{color:#555}.doc .b{font-weight:700}
+.doc .foot{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;margin-top:10mm;break-inside:avoid}
+.doc .stamp{width:60mm;height:35mm;border:.4mm dashed #666;border-radius:2mm;padding:2mm;font-size:8pt;color:#666;flex:none}
+.doc .meta{font-size:8.5pt;color:#333}`;
+
+function docHead(type,no){return `<div class="dh"><div><b>${esc(type)}</b><div class="ob">${esc(DB.settings.objekt)}</div></div><span>${esc(no)}</span></div>`;}
+function docFoot(o){return `<div class="foot"><div class="meta">Utskriven ${esc(tsShort(o.t))} av ${esc(o.by)}<br>Rondering ${VERSION}</div>${o.stamp?'<div class="stamp">Stämpel</div>':''}</div>`;}
+const kv=rows=>`<table class="kvt">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>`;
+function docDev(d,o){
+  return `<section class="doc">${docHead('Avvikelserapport','Nr '+d.no)}
+  <h1>${esc(placeText(d)||'Avvikelse')}</h1>
+  ${kv([['Händelsedatum',esc(d.date)],['Tidpunkt',esc(d.time)],['Plats',esc(placeText(d))],['Rapporterad av',esc(d.by)],
+    ['Händelsebeskrivning',(d.qline?`<span class="muted">${esc(d.qline)}</span>\n`:'')+esc(d.desc)],['Händelseorsak',esc(d.cause||'–')],['Omedelbara åtgärder',esc(d.action||'–')],
+    ['Allvarlighetsgrad',d.level==='follow'?'Uppföljning krävs':'Information'],
+    ['Status',esc(d.status)+(d.status==='Åtgärdad'?` · ${esc(tsShort(d.closedAt))} av ${esc(d.closedBy)}${d.closeNote?'\n'+esc(d.closeNote):''}`:'')],
+    ['Rond',esc(d.runName||'Utanför rond')],['Registrerad',esc(tsShort(d.t))]])}
+  ${d.addenda.length?`<h2>Tillägg</h2><table>${d.addenda.map(a=>`<tr><td style="width:34mm">${esc(tsShort(a.t))}</td><td style="width:24mm">${esc(a.by)}</td><td>${esc(a.text)}</td></tr>`).join('')}</table>`:''}
+  ${docFoot(o)}</section>`;
+}
+function docRun(run,o){
+  const signers=[...new Set(run.events.filter(e=>['start','scan','takeover','finish','abort'].includes(e.type)).map(e=>e.user))];
+  const late=run.startedAt?Math.round((run.startedAt-run.sched)/60000):0;
+  const devs=DB.devs.filter(d=>d.runId===run.id);
+  return `<section class="doc">${docHead('Rondrapport',run.day)}
+  <h1>${esc(run.name)} ${esc(run.time)}</h1>
+  ${kv([['Rond-dygn',esc(run.day)],['Schemalagd',esc(tsShort(run.sched))],['Startad',esc(tsShort(run.startedAt))+(late>0?` (+${late} min)`:'')],['Avslutad',esc(tsShort(run.endedAt))],
+    ['Status',run.status==='done'?'Signerad':'Avbruten'],['Signatur',esc(signers.join(', '))],['Nyckel',esc(run.key)]])}
+  <h2>Kontrollpunkter</h2>
+  <table><tr><th>Nr</th><th>Punkt</th><th>Tid</th><th>Av</th><th>Kontroll</th><th>Resultat</th></tr>
+  ${run.visits.map((v,j)=>`<tr><td>${j+1}</td><td><span class="b">${esc(v.name)}</span> <span class="muted">${esc(v.pid)}</span></td><td>${v.t?fmt(v.t):'–'}</td><td>${esc(v.by||'–')}</td>
+    <td>${v.check==='question'?esc(v.q):'Närvaro'}</td><td class="${v.status==='missed'||(v.answer&&v.answer===v.bad)?'b':''}">${v.status==='missed'?'Missad: '+esc(v.reason):v.status==='ok'?(v.check==='question'?esc(v.answer||'–'):'Kontrollerad'):'Ej genomförd'}</td></tr>`).join('')}</table>
+  ${devs.length?`<h2>Avvikelser</h2><table><tr><th>Nr</th><th>Tid</th><th>Plats</th><th>Nivå</th><th>Status</th></tr>${devs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.time)}</td><td>${esc(placeText(d))}</td><td>${d.level==='follow'?'Uppföljning':'Information'}</td><td>${esc(d.status)}</td></tr>`).join('')}</table>`:''}
+  ${o.log?`<h2>Händelselogg</h2><table>${run.events.map(e=>`<tr><td style="width:14mm">${fmt(e.t)}</td><td>${esc(evText(e)[1])}</td><td style="width:24mm">${esc(e.user||'')}</td></tr>`).join('')}</table>`:''}
+  ${docFoot(o)}</section>`;
+}
+function docCover(title,rows,list,o){
+  return `<section class="doc">${docHead(title,'Försättsblad')}
+  <h1>${esc(title)}</h1>${kv(rows)}
+  <h2>Innehåll (${list.length} ${list.length===1?'handling':'handlingar'})</h2>
+  <table><tr><th>Nr</th><th>Handling</th><th>Datum</th><th>Status</th></tr>${list.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.t)}</td><td>${esc(x.d)}</td><td>${esc(x.s)}</td></tr>`).join('')}</table>
+  ${docFoot(o)}</section>`;
+}
+function doPrint(html,kind){
+  const ps=document.getElementById('printStyle'),who=SES?SES.u:'',obj=DB.settings.objekt.replace(/["\\]/g,'');
+  ps.textContent=kind==='labels'?'@media print{@page{size:A4;margin:0}}':
+    `@media print{@page{size:A4;margin:15mm 15mm 17mm;@bottom-left{content:"${obj} · Utskriven ${tsShort(now())} av ${who}";font:8pt Arial,sans-serif;color:#444}@bottom-right{content:"Sida " counter(page) " av " counter(pages);font:8pt Arial,sans-serif;color:#444}}}`;
+  document.getElementById('printArea').innerHTML=html;
+  try{window.print();}catch(e){toast('Utskrift stöds inte här. Öppna filen direkt i webbläsaren.');}
+}
+
+/* ---- Samlad utskrift ---- */
+function collect(f){
+  const rs=(f.what==='devs'?[]:runs().filter(r=>isDone(r)&&r.day>=f.from&&r.day<=f.to)).sort((a,b)=>a.sched-b.sched);
+  const ds=(f.what==='runs'?[]:DB.devs.filter(d=>d.date>=f.from&&d.date<=f.to&&(f.ds==='all'||(f.ds==='open'?d.status==='Öppen':d.status!=='Öppen')))).sort((a,b)=>a.t-b.t);
+  return{rs,ds};
+}
+V.printCenter=()=>{
+  const f=UI.form,{rs,ds}=collect(f),n=rs.length+ds.length;
+  return `${backBtn('home','Startsidan')}<h1>Utskrift</h1>
+  <p class="muted">Skriv ut flera rondrapporter och avvikelser på en gång. Varje handling börjar på en ny sida. Försättsbladet har plats för stämpel.</p>
+  <section class="sec"><h3>Period (rond-dygn)</h3>
+    <div class="grid2"><div class="field"><label class="lbl" for="p-from">Från</label><input id="p-from" type="date" data-f="from" data-rr value="${esc(f.from)}"></div>
+    <div class="field"><label class="lbl" for="p-to">Till</label><input id="p-to" type="date" data-f="to" data-rr value="${esc(f.to)}"></div></div></section>
+  <section class="sec"><h3>Urval</h3>
+    <div class="chips">${[['both','Rondrapporter och avvikelser'],['runs','Bara rondrapporter'],['devs','Bara avvikelser']].map(([v,l])=>`<button class="opt" data-a="setF" data-k="what" data-v="${v}" aria-pressed="${f.what===v}">${l}</button>`).join('')}</div>
+    ${f.what!=='runs'?`<span class="lbl">Avvikelser</span><div class="chips">${[['all','Alla'],['open','Öppna'],['closed','Åtgärdade och stängda']].map(([v,l])=>`<button class="opt" data-a="setF" data-k="ds" data-v="${v}" aria-pressed="${f.ds===v}">${l}</button>`).join('')}</div>`:''}
+    ${f.what!=='devs'?`<label class="cbrow"><input type="checkbox" data-f="log" ${f.log?'checked':''}>Ta med händelselogg i rondrapporterna</label>`:''}</section>
+  <div class="banner ${n?'info':'warn'}">${IC.report}<div><b>${n} ${n===1?'handling':'handlingar'} + försättsblad</b>${rs.length} rondrapporter · ${ds.length} avvikelser</div></div>
+  <button class="btn btn-primary btn-big" data-a="doPrintCollection" ${n?'':'disabled'}>${IC.report}Skriv ut</button>`;
+};
+
+/* ---- CSV och månadsexport ---- */
+const csvCell=v=>{v=v==null?'':String(v);return /[;"\n\r]/.test(v)||/^\s|\s$/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+const toCSV=rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')+'\r\n';
+const H_DEV=['Löpnummer','Händelsedatum','Tidpunkt','Plats','Rapporterad av','Händelsebeskrivning','Händelseorsak','Omedelbara åtgärder','Allvarlighetsgrad','Status','Åtgärdad av','Åtgärdad','Åtgärdskommentar','Tillägg','Rond','Kontrollfråga','Registrerad','Platsnamn','Precisering','Plats-ref','Rond-ID','ID'];
+const H_RUN=['Rond-ID','Dygn','Rond','Starttid','Schemalagd','Status','Startad','Avslutad','Nyckel','Punkt nr','Punkt-ID','Kontrollpunkt','Placering','Syfte','Kontroll','Fråga','Avvikande svar','Svar','Punktstatus','Registrerad','Av','Orsak','Plats-ref','Rond-ref'];
+const H_EV=['Rond-ID','Tid','Användare','Typ','Beskrivning','Data'];
+const STATUS_TXT={ok:'Kontrollerad',missed:'Missad',pending:'Ej genomförd'};
+function monthsWithData(){const s=new Set();runs().filter(isDone).forEach(r=>s.add(r.day.slice(0,7)));DB.devs.forEach(d=>s.add(d.date.slice(0,7)));return [...s].sort().reverse();}
+const exportOf=m=>DB.exports.filter(e=>e.month===m).slice(-1)[0];
+function monthData(m){return{rs:runs().filter(r=>isDone(r)&&r.day.startsWith(m)).sort((a,b)=>a.sched-b.sched),ds:DB.devs.filter(d=>d.date.startsWith(m)).sort((a,b)=>a.t-b.t)};}
+function exportFiles(m){
+  const{rs,ds}=monthData(m),o={stamp:false,by:SES.u,t:now(),log:true};
+  const devRows=ds.map(d=>[d.no,d.date,d.time,placeText(d),d.by,d.desc,d.cause,d.action,d.level==='follow'?'Uppföljning krävs':'Information',d.status,d.closedBy||'',d.closedAt?ts(d.closedAt):'',d.closeNote,
+    d.addenda.map(a=>`${ts(a.t)} ${a.by}: ${a.text}`).join('\n'),d.runName,d.qline,ts(d.t),d.placeLabel,d.prec,d.placeId||'',d.runId||'',d.id]);
+  const runRows=[];rs.forEach(r=>r.visits.forEach((v,j)=>runRows.push([r.id,r.day,r.name,r.time,ts(r.sched),r.status==='done'?'Signerad':'Avbruten',r.startedAt?ts(r.startedAt):'',r.endedAt?ts(r.endedAt):'',r.key,
+    j+1,v.pid,v.name,v.where,v.purpose,v.check==='question'?'Fråga':'Närvaro',v.q,v.check==='question'?v.bad:'',v.answer||'',STATUS_TXT[v.status]||v.status,v.t?ts(v.t):'',v.by||'',v.reason||'',v.placeId,r.rid])));
+  const evRows=[];rs.forEach(r=>r.events.forEach(e=>evRows.push([r.id,ts(e.t),e.user||'',e.type,evText(e)[1],JSON.stringify(e)])));
+  const list=rs.map(r=>({t:`Rondrapport ${r.name} ${r.time}`,d:r.day,s:r.status==='done'?'Signerad':'Avbruten'})).concat(ds.map(d=>({t:`Avvikelse ${d.no} · ${placeText(d)}`,d:d.date,s:d.status})));
+  const archive=`<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rondering ${m} · ${esc(DB.settings.objekt)}</title>
+<style>body{margin:0;background:#e8e8e8}.wrap{max-width:200mm;margin:0 auto;background:#fff;padding:15mm}${PRINT_CSS}
+.doc+.doc{margin-top:12mm;padding-top:8mm;border-top:.6mm solid #000}
+@media print{@page{size:A4;margin:15mm}body{background:#fff}.wrap{padding:0;max-width:none}.doc+.doc{margin-top:0;padding-top:0;border-top:0}}</style></head><body><div class="wrap">
+${docCover('Månadsarkiv '+m,[['Objekt',esc(DB.settings.objekt)],['Månad',m],['Rondrapporter',String(rs.length)],['Avvikelser',String(ds.length)],['Exporterad',esc(tsShort(o.t))+' av '+esc(o.by)]],list,{...o,stamp:true})}
+${rs.map(r=>docRun(r,o)).join('')}${ds.map(d=>docDev(d,o)).join('')}
+</div></body></html>`;
+  return[{name:`Rapporter_${m}.html`,text:archive},{name:`Avvikelser_${m}.csv`,text:toCSV([H_DEV,...devRows])},{name:`Ronder_${m}.csv`,text:toCSV([H_RUN,...runRows])},{name:`Handelser_${m}.csv`,text:toCSV([H_EV,...evRows])}];
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cd=[],d=new Date();let off=0;
+  const dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  files.forEach(f=>{const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));[[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,dt,2],[12,dd,2],[14,crc,4],[18,sz,4],[22,sz,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,n])=>n===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    parts.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,dt,2],[14,dd,2],[16,crc,4],[20,sz,4],[24,sz,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,n])=>n===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+sz;});
+  const cds=cd.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cds,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+async function doExport(m){
+  const files=exportFiles(m),folder='Rondering_'+m;let how='zip';
+  if(window.showDirectoryPicker){
+    try{const dir=await window.showDirectoryPicker({mode:'readwrite'}),sub=await dir.getDirectoryHandle(folder,{create:true});
+      for(const x of files){const fh=await sub.getFileHandle(x.name,{create:true}),w=await fh.createWritable();await w.write(x.text);await w.close();}how='mapp';}
+    catch(e){if(e&&e.name==='AbortError')return toast('Exporten avbröts');}
+  }
+  if(how==='zip'){const enc=new TextEncoder(),blob=makeZip(files.map(x=>({name:folder+'/'+x.name,data:enc.encode(x.text)})));
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=folder+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);}
+    catch(e){return toast('Nedladdning stöds inte här. Öppna filen direkt i webbläsaren.');}}
+  DB.exports.push({month:m,by:SES.u,t:now(),how});retention();save();
+  toast(how==='mapp'?`Mappen ${folder} är sparad`:`${folder}.zip är nedladdad. Packa upp och dra mappen till stickan.`);render();
+}
+
+/* ---- Inläsning av CSV ---- */
+function parseCSV(text){
+  text=text.replace(/^\ufeff/,'');const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=c;}
+    else if(c==='"')q=true;else if(c===';'){row.push(cell);cell='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell='';}
+    else cell+=c;}
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x!==''));
+}
+function parseTs(s){const m=/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::(\d\d))?)?/.exec(String(s||'').trim());return m?new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime():null;}
+const objs=rows=>{const h=rows[0];return rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>o[k.trim()]=r[i]??'');return o;});};
+async function readImport(files){
+  const P={devs:[],runs:[],skipD:0,skipR:0,months:new Set(),files:[],errors:[]},vrows=[],erows=[],drows=[];
+  for(const f of files){if(!/\.csv$/i.test(f.name))continue;const rows=parseCSV(await f.text());if(!rows.length)continue;const h0=rows[0][0].replace(/^\ufeff/,'').trim(),h1=(rows[0][1]||'').trim();
+    if(h0==='Löpnummer'){drows.push(...objs(rows));P.files.push(f.name);}else if(h0==='Rond-ID'&&h1==='Dygn'){vrows.push(...objs(rows));P.files.push(f.name);}
+    else if(h0==='Rond-ID'&&h1==='Tid'){erows.push(...objs(rows));P.files.push(f.name);}else P.errors.push(f.name);}
+  const byRun={};vrows.forEach(o=>{(byRun[o['Rond-ID']]=byRun[o['Rond-ID']]||[]).push(o);});
+  const evBy={};erows.forEach(o=>{let e;try{e=JSON.parse(o['Data']);}catch(x){e={t:parseTs(o['Tid']),user:o['Användare'],type:o['Typ']};}(evBy[o['Rond-ID']]=evBy[o['Rond-ID']]||[]).push(e);});
+  Object.entries(byRun).forEach(([id,rows])=>{
+    if(DB.runs[id]){P.skipR++;return;}const f=rows[0];rows.sort((a,b)=>+a['Punkt nr']-+b['Punkt nr']);
+    const inv={Kontrollerad:'ok',Missad:'missed','Ej genomförd':'pending'};
+    P.runs.push({id,rid:f['Rond-ref'],name:f['Rond'],time:f['Starttid'],day:f['Dygn'],sched:parseTs(f['Schemalagd']),status:f['Status']==='Avbruten'?'aborted':'done',idx:rows.length,
+      visits:rows.map(o=>({placeId:o['Plats-ref'],pid:o['Punkt-ID'],name:o['Kontrollpunkt'],where:o['Placering'],purpose:o['Syfte'],check:o['Kontroll']==='Fråga'?'question':'presence',q:o['Fråga'],bad:o['Avvikande svar']||'Nej',
+        answer:o['Svar']||undefined,status:inv[o['Punktstatus']]||'pending',t:parseTs(o['Registrerad']),by:o['Av']||undefined,reason:o['Orsak']||undefined})),
+      events:evBy[id]||[],key:f['Nyckel'],startedAt:parseTs(f['Startad']),endedAt:parseTs(f['Avslutad']),pausedBy:null});
+    P.months.add(f['Dygn'].slice(0,7));});
+  drows.forEach(o=>{
+    if(DB.devs.some(d=>d.id===o['ID']||d.no===o['Löpnummer'])){P.skipD++;return;}
+    const add=[];String(o['Tillägg']||'').split('\n').forEach(l=>{const m=/^(\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?) (\S+): ([\s\S]*)$/.exec(l);if(m)add.push({t:parseTs(m[1]),by:m[2],text:m[3]});else if(add.length)add[add.length-1].text+='\n'+l;});
+    P.devs.push({id:o['ID']||uid(),no:o['Löpnummer'],date:o['Händelsedatum'],time:o['Tidpunkt'],placeLabel:o['Platsnamn'],prec:o['Precisering'],placeId:o['Plats-ref']||null,desc:o['Händelsebeskrivning'],cause:o['Händelseorsak'],action:o['Omedelbara åtgärder'],
+      level:o['Allvarlighetsgrad']==='Uppföljning krävs'?'follow':'info',qline:o['Kontrollfråga'],by:o['Rapporterad av'],t:parseTs(o['Registrerad']),runId:o['Rond-ID']||null,runName:o['Rond'],
+      status:o['Status']||'Stängd',closedBy:o['Åtgärdad av']||null,closedAt:parseTs(o['Åtgärdad']),closeNote:o['Åtgärdskommentar'],addenda:add});
+    P.months.add(String(o['Händelsedatum']).slice(0,7));});
+  return P;
+}
+
+/* ---- Rensning efter 36 månader ---- */
+function retentionInfo(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-36);const cutoff=monthKey(d),old=monthsWithData().filter(m=>m<cutoff);
+  return{cutoff,ready:old.filter(m=>exportOf(m)),blocked:old.filter(m=>!exportOf(m))};}
+function purgeMonths(ms){ms.forEach(m=>{Object.keys(DB.runs).forEach(k=>{const r=DB.runs[k];if(isDone(r)&&r.day.startsWith(m))delete DB.runs[k];});DB.devs=DB.devs.filter(d=>!(d.date.startsWith(m)&&d.status!=='Öppen'));});}
+function retention(){const r=retentionInfo();if(r.ready.length){purgeMonths(r.ready);save();}return r;}
+function prevMonth(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return monthKey(d);}
+
+V.exportView=()=>{
+  const ms=monthsWithData(),sel=UI.form.month||ms.find(m=>m<monthKey())||ms[0]||prevMonth(),ex=exportOf(sel),{rs,ds}=monthData(sel),ri=retentionInfo(),P=UI.imp;
+  return `${backBtn('home','Startsidan')}<h1>Månadsexport</h1>
+  <p class="muted">Exporten skapar mappen <b style="color:var(--cream)">Rondering_${esc(sel)}</b> med ett läsbart arkiv och tre kalkylark. Dra hela mappen till USB-stickan.</p>
+  <section class="sec"><h3>Exportera</h3>
+    <div class="field"><label class="lbl" for="x-m">Månad</label><select id="x-m" data-f="month" data-rr>${(ms.length?ms:[sel]).map(m=>`<option value="${m}" ${m===sel?'selected':''}>${m}${exportOf(m)?' · exporterad':''}</option>`).join('')}</select></div>
+    <dl class="kv"><dt>Innehåll</dt><dd>${rs.length} rondrapporter · ${ds.length} avvikelser</dd><dt>Senaste export</dt><dd>${ex?`${esc(tsShort(ex.t))} av ${esc(ex.by)} (${ex.how==='mapp'?'sparad i mapp':ex.how==='inläst'?'inläst från fil':'ZIP-fil'})`:'Inte exporterad'}</dd></dl>
+    <div class="pts" style="font-size:16px">${[`Rapporter_${sel}.html – läsbart arkiv, öppnas i valfri webbläsare`,`Avvikelser_${sel}.csv – en rad per avvikelse`,`Ronder_${sel}.csv – en rad per kontrollpunkt`,`Handelser_${sel}.csv – händelseloggen`].map(t=>`<div><span class="dot ok"></span>${esc(t)}</div>`).join('')}</div>
+    <button class="btn btn-primary btn-big" data-a="doExport" data-v="${sel}" ${rs.length+ds.length?'':'disabled'}>Exportera ${esc(sel)}</button>
+    <p class="muted" style="font-size:15px">I Chrome och Edge på dator väljer du USB-stickan och mappen skapas direkt där. Annars laddas en ZIP-fil ner som du packar upp.</p>
+    <div class="banner warn">${IC.alert}<div><b>Spara inte kalkylarken från Excel.</b>Excel kan ändra datum och format, och då går filerna inte att läsa in igen. Öppna för att läsa, stäng utan att spara.</div></div>
+  </section>
+  <section class="sec"><h3>Rensning</h3>
+    <p class="muted" style="font-size:16px">Rondrapporter och avvikelser äldre än 36 månader tas bort automatiskt när månaden är exporterad. Öppna avvikelser tas aldrig bort. Nu sparas allt från ${esc(ri.cutoff)}.</p>
+    ${ri.blocked.length?`<div class="banner bad">${IC.alert}<div><b>Väntar på export innan rensning</b>${ri.blocked.join(', ')}</div></div>${can('adm')?`<button class="btn btn-danger" data-a="forcePurge">${UI.confirm==='purge'?'Bekräfta: ta bort utan export':'Ta bort ändå utan export'}</button>`:''}`:''}
+  </section>
+  ${can('adm')?`<section class="sec"><h3>Läs in säkerhetskopia</h3>
+    <p class="muted" style="font-size:16px">Välj mappen från stickan eller de tre CSV-filerna. Det som redan finns i appen hoppas över.</p>
+    <div class="row2"><div class="btn btn-sec filebtn">Välj mapp<input id="f-impdir" type="file" webkitdirectory multiple aria-label="Välj mapp"></div>
+      <div class="btn btn-sec filebtn">Välj filer<input id="f-imp" type="file" accept=".csv,text/csv" multiple aria-label="Välj CSV-filer"></div></div>
+    ${P?`<div class="banner ${P.runs.length+P.devs.length?'info':'warn'}">${IC.report}<div><b>${P.runs.length} nya rondrapporter · ${P.devs.length} nya avvikelser</b>${P.skipR+P.skipD?`${P.skipR+P.skipD} fanns redan och hoppas över. `:''}Filer: ${esc(P.files.join(', ')||'inga giltiga')}${P.errors.length?`<br>Okända filer: ${esc(P.errors.join(', '))}`:''}</div></div>
+      ${P.runs.length+P.devs.length?`<button class="btn btn-primary" data-a="doImport">Läs in</button>`:''}`:''}
+  </section>`:''}
+  ${DB.exports.length?`<h2>Exporthistorik</h2><div class="list">${DB.exports.slice(-12).reverse().map(e=>`<div class="li"><div class="t" style="font-size:18px">${esc(e.month)}</div><div class="n"><b>${esc(tsShort(e.t))}</b><span>${esc(e.by)} · ${e.how==='mapp'?'mapp':e.how==='inläst'?'inläst':'ZIP'}</span></div><div></div></div>`).join('')}</div>`:''}`;
+};
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='f-imp'&&e.target.id!=='f-impdir')return;
+  const files=[...e.target.files];if(!files.length)return;
+  try{UI.imp=await readImport(files);}catch(x){toast('Filerna kunde inte läsas');UI.imp=null;}
+  render();
+});
+Object.assign(A,{
+  printRun:v=>{const r=DB.runs[UI.rid];doPrint(docRun(r,{stamp:true,by:SES.u,t:now(),log:UI.form.withLog!==false}),'docs');},
+  printDev:v=>{const d=DB.devs.find(x=>x.id===v);doPrint(docDev(d,{stamp:true,by:SES.u,t:now()}),'docs');},
+  printCenter:()=>{const d=ymd(dygnStartOf());go('printCenter',{form:{from:d,to:d,what:'both',ds:'all',log:true}});},
+  doPrintCollection:()=>{const f=UI.form,{rs,ds}=collect(f),o={stamp:false,by:SES.u,t:now(),log:!!f.log};
+    const list=rs.map(r=>({t:`Rondrapport ${r.name} ${r.time}`,d:r.day,s:r.status==='done'?'Signerad':'Avbruten'})).concat(ds.map(d=>({t:`Avvikelse ${d.no} · ${placeText(d)}`,d:d.date,s:d.status})));
+    const urval=f.what==='runs'?'Rondrapporter':f.what==='devs'?'Avvikelser':'Rondrapporter och avvikelser';
+    doPrint(docCover('Samlad utskrift',[['Period',`${esc(f.from)} – ${esc(f.to)}`],['Urval',urval+(f.what!=='runs'?` · avvikelser: ${f.ds==='all'?'alla':f.ds==='open'?'öppna':'åtgärdade och stängda'}`:'')],['Antal handlingar',String(list.length)]],list,{...o,stamp:true})+rs.map(r=>docRun(r,o)).join('')+ds.map(d=>docDev(d,o)).join(''),'docs');},
+  exportView:()=>go('exportView',{form:{}}),
+  doExport:v=>doExport(v),
+  forcePurge:()=>{if(UI.confirm!=='purge'){UI.confirm='purge';return render();}purgeMonths(retentionInfo().blocked);save();toast('Gamla månader är borttagna');UI.confirm=null;render();},
+  doImport:()=>{const P=UI.imp;if(!P)return;P.runs.forEach(r=>DB.runs[r.id]=r);DB.devs.push(...P.devs);
+    DB.seq=Math.max(DB.seq,...DB.devs.map(d=>+String(d.no).split('-')[1]||0));
+    [...P.months].forEach(m=>{if(!exportOf(m))DB.exports.push({month:m,by:SES.u,t:now(),how:'inläst'});});
+    DB.devs.sort((a,b)=>a.t-b.t);save();toast(`${P.runs.length} rondrapporter och ${P.devs.length} avvikelser är inlästa`);UI.imp=null;retention();render();}
+});
+
+/* ---------- Rendering och händelser ---------- */
+const ADMIN_VIEWS=['places','placeEdit','rounds','roundEdit','users_admin','userEdit','labels','devs','reports','settings','devView','keyAdmin','report','printCenter','exportView'];
+const NEED={setup:0,users:0,pin:0,home:1,round:1,scan:1,order:1,skip:1,dev:1,finish:1,paused:1,reason:1,report:1,devView:1,closeDev:2,addendum:1,devs:2,reports:2,users_admin:2,userEdit:3,places:3,placeEdit:3,rounds:3,roundEdit:3,labels:3,keyAdmin:3,settings:2,printCenter:2,exportView:2};
+function render(){
+  if(!DEV.token&&UI.view!=='setup')UI={view:'setup',form:{}};
+  if(DEV.token&&!SES&&(NEED[UI.view]||0)>0)UI={view:'users',form:{}};
+  if(SES&&(NEED[UI.view]||0)>rank())UI={view:'home',form:{}};
+  if(UI.view==='setup'&&DEV.token&&!can('arb'))UI={view:SES?'home':'users',form:{}};
+  document.body.classList.toggle('wide',ADMIN_VIEWS.includes(UI.view)&&(DEV.role==='dator'||window.innerWidth>800));
+  document.getElementById('hdr').innerHTML=header();
+  document.getElementById('app').innerHTML=(V[UI.view]||V.home)();
+  const notes=pendingNotices(),m=document.getElementById('modal');
+  if(notes.length&&!['pin','users','setup'].includes(UI.view)){const n=notes[0];
+    m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><div class="eyebrow">Meddelande</div><p style="font-size:19px">${esc(n.text)}</p><p class="muted" style="font-size:14px">${esc(ymd(n.t))} ${fmt(n.t)}</p><button class="btn btn-primary" data-a="ackNotice" data-v="${n.id}">OK</button></div>`;m.hidden=false;}
+  else m.hidden=true;
+  if(UI.view==='scan')startCam();
+}
+A.ackNotice=v=>{const n=DB.notices.find(x=>x.id===v);if(n&&!n.seen.includes(SES.u))n.seen.push(SES.u);save();render();};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.tagName==='INPUT'&&b.type!=='checkbox')return;const f=A[b.dataset.a];if(f)f(b.dataset.v,b);});
+function onField(e){
+  const el=e.target,k=el.dataset&&el.dataset.f;if(!k)return;
+  let val=el.type==='checkbox'?el.checked:el.value;if(el.dataset.num!==undefined)val=+val;
+  if(k==='_fcat'){UI.fcat=val;return render();}
+  setPath(UI.form,k,val);
+  if(el.dataset.rr!==undefined&&e.type==='change')return render();
+  const btn=document.getElementById('submitBtn');if(btn)btn.disabled=!valid();
+}
+document.addEventListener('input',onField);
+document.addEventListener('change',e=>{if(e.target.dataset&&(e.target.dataset.rr!==undefined||e.target.type==='checkbox'||e.target.tagName==='SELECT'))onField(e);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-code'){e.preventDefault();A.manualCode();}
+  if(UI.view==='pin'&&/^[0-9]$/.test(e.key))A.digit(e.key);else if(UI.view==='pin'&&e.key==='Backspace')A.backspace();});
+
+/* ================= v3: server, kö och synk ================= */
+const API=(()=>{try{return localStorage.getItem('rondering-api')||'';}catch(e){return '';}})()||'https://rondering-api.skyttegrupp-ec.workers.dev';
+const TEST=/[?&]test=1/.test(location.search);
+const LSC='rondering-cache',LSD2='rondering-enhet',LSQ='rondering-ko',SSS='rondering-session';
+let Q=[],SENT={},NET={online:navigator.onLine,last:0,err:''},INSTALL=null;
+const emptyDB=()=>({settings:{objekt:'',dygnStart:'06:00',lateMin:30},users:[],cats:[],places:[],rounds:[],runs:{},devs:[],notices:[],exports:[],devices:[],oldBlocked:[],key:{},since:0,login:[],vapid:''});
+function persist(){try{localStorage.setItem(LSC,JSON.stringify(DB));localStorage.setItem(LSD2,JSON.stringify(DEV));localStorage.setItem(LSQ,JSON.stringify(Q));
+  if(SES)sessionStorage.setItem(SSS,JSON.stringify(SES));else sessionStorage.removeItem(SSS);}catch(e){}}
+function loadLocal(){
+  try{DB=JSON.parse(localStorage.getItem(LSC)||'null');DEV=JSON.parse(localStorage.getItem(LSD2)||'null');Q=JSON.parse(localStorage.getItem(LSQ)||'[]');SES=JSON.parse(sessionStorage.getItem(SSS)||'null');}catch(e){}
+  DB=Object.assign(emptyDB(),DB||{});DEV=DEV||{};Q=Array.isArray(Q)?Q:[];
+  if(SES&&!(SES.exp>now()))SES=null;
+  const pend=new Set(Q.filter(o=>o.type==='run.put').map(o=>o.data.run.id));
+  Object.values(DB.runs).forEach(r=>{if(!pend.has(r.id))SENT[r.id]=runSig(r);});
+}
+const runSig=r=>JSON.stringify(Object.assign({},r,{cupd:0}));
+/* save(): sparar lokalt och köar ändrade ronder automatiskt */
+function save(){
+  Object.values(DB.runs).forEach(r=>{const s=runSig(r);if(SENT[r.id]!==s){SENT[r.id]=s;r.cupd=now();enqueue('run.put',{run:clone(r)},'run:'+r.id);}});
+  persist();
+}
+function enqueue(type,data,ck){if(ck)Q=Q.filter(o=>o.ck!==ck);Q.push({id:uid()+now().toString(36),type,data,ck:ck||null});persist();clearTimeout(enqueue.h);enqueue.h=setTimeout(flush,250);}
+async function api(path,opt={}){
+  const h={'Content-Type':'application/json'};if(DEV.token)h['X-Device']=DEV.token;if(SES&&opt.auth!==false)h['Authorization']='Bearer '+SES.token;if(DEV.keySecret)h['X-Month-Key']=DEV.keySecret;
+  let r;try{r=await fetch(API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});}
+  catch(e){NET.online=false;const x=new Error('Ingen kontakt med servern');x.offline=true;throw x;}
+  NET.online=true;NET.last=now();
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const x=new Error(d.error||('Serverfel '+r.status));x.status=r.status;
+    if(r.status===410)deviceLost(x.message);else if(r.status===401&&SES&&opt.auth!==false&&!opt.login)sessionLost();throw x;}
+  return d;
+}
+async function direct(type,data){
+  if(!SES)throw new Error('Logga in först');
+  const r=await api('/api/ops',{method:'POST',body:{ops:[{id:'d'+uid(),type,data}]}});
+  if(r.err&&r.err.length)throw Object.assign(new Error(r.err[0].msg),{status:r.err[0].status});
+  return Object.values(r.res||{})[0];
+}
+async function tryDirect(type,data,okMsg){try{const r=await direct(type,data);if(okMsg)toast(okMsg);sync();return r||true;}catch(e){toast(e.offline?'Kräver kontakt med servern. Försök igen.':e.message);sync();return false;}}
+let FLUSHING=false;
+async function flush(){
+  if(FLUSHING||!SES||!Q.length)return;FLUSHING=true;
+  try{
+    const batch=Q.slice(0,40);
+    const r=await api('/api/ops',{method:'POST',body:{ops:batch.map(o=>({id:o.id,type:o.type,data:o.data}))}});
+    const done=new Set(r.ok);let keyErr=false;
+    (r.err||[]).forEach(e=>{if(e.status===403&&/Månadsnyckel/.test(e.msg)){keyErr=true;return;}done.add(e.id);toast(e.msg);});
+    Object.entries(r.res||{}).forEach(([id,res])=>{const o=batch.find(x=>x.id===id);if(o&&o.type==='dev.put'&&res&&res.no){const d=DB.devs.find(x=>x.id===o.data.dev.id);if(d)d.no=res.no;}});
+    Q=Q.filter(o=>!done.has(o.id));DEV.keyBad=keyErr;persist();
+    if(Q.length&&!keyErr&&done.size)setTimeout(flush,200);
+  }catch(e){}finally{FLUSHING=false;}
+  safeRender();
+}
+async function sync(){
+  if(!SES)return;
+  try{const r=await api('/api/sync?since='+(DB.since||0));merge(r);}catch(e){}
+  safeRender();
+}
+function merge(r){
+  DB.settings=r.settings||DB.settings;DB.cats=r.cats||[];DB.places=r.places||[];DB.rounds=r.rounds||[];
+  DB.key=Object.assign({},r.key||{});
+  if(r.device){DEV.role=r.device.role;DEV.id=r.device.id;DEV.name=r.device.name;}
+  if(r.me&&SES){SES.role=r.me.role;}
+  const pr=new Set(Q.filter(o=>o.type==='run.put').map(o=>o.data.run.id));
+  (r.runs||[]).forEach(x=>{if(pr.has(x.id))return;DB.runs[x.id]=x;SENT[x.id]=runSig(x);});
+  const pd=new Set(Q.filter(o=>o.type.startsWith('dev.')).map(o=>o.data.id||(o.data.dev&&o.data.dev.id)));
+  (r.devs||[]).forEach(x=>{if(pd.has(x.id))return;const i=DB.devs.findIndex(d=>d.id===x.id);if(i>=0)DB.devs[i]=x;else DB.devs.push(x);});
+  const pn=new Set(Q.filter(o=>o.type==='notice.ack').map(o=>o.data.id));
+  (r.notices||[]).forEach(x=>{if(pn.has(x.id))return;const i=DB.notices.findIndex(n=>n.id===x.id);if(i>=0)DB.notices[i]=x;else DB.notices.push(x);});
+  if(r.users)DB.users=r.users;if(r.devices)DB.devices=r.devices;if(r.exports)DB.exports=r.exports;if(r.oldBlocked)DB.oldBlocked=r.oldBlocked;
+  DB.since=Math.max(0,r.now-5000);
+  const lim=ymd(now()-60*864e5);
+  Object.keys(DB.runs).forEach(k=>{const x=DB.runs[k];if(isDone(x)&&x.day<lim&&!pr.has(k)){delete DB.runs[k];delete SENT[k];}});
+  DB.devs=DB.devs.filter(d=>d.status==='Öppen'||d.date>=lim||pd.has(d.id));DB.devs.sort((a,b)=>a.t-b.t);
+  persist();
+}
+function safeRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(['pin','setup','scan'].includes(UI.view))return;render();}
+async function ensureRange(from,to){
+  if(!SES||!can('arb'))return;
+  try{const r=await api(`/api/range?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    r.runs.forEach(x=>{if(!DB.runs[x.id]||isDone(DB.runs[x.id])){DB.runs[x.id]=x;SENT[x.id]=runSig(x);}});
+    r.devs.forEach(x=>{const i=DB.devs.findIndex(d=>d.id===x.id);if(i>=0)DB.devs[i]=x;else DB.devs.push(x);});
+  }catch(e){toast(e.offline?'Ingen kontakt med servern – visar det som finns sparat':e.message);}
+}
+async function refreshUsers(){
+  if(!DEV.token)return;
+  try{const r=await api('/api/users',{auth:false});DB.login=r.users;DEV.role=r.device.role;DEV.id=r.device.id;DEV.name=r.device.name;DB.settings.objekt=r.objekt||DB.settings.objekt;DB.vapid=r.vapid;persist();}
+  catch(e){}
+  safeRender();
+}
+function deviceLost(msg){const keep={};DEV=keep;DB=emptyDB();Q=[];SES=null;SENT={};persist();UI={view:'setup',form:{},msg:msg||'Enheten är inte längre ansluten.'};render();}
+function sessionLost(){const r=activeRun();if(r){pauseRun(r);DB.flash=`${r.name} ${r.time} pausades eftersom sessionen gick ut.`;}SES=null;save();go('users');toast('Sessionen har gått ut. Logga in igen.');}
+setInterval(()=>{if(SES){flush();sync();}else if(DEV.token&&UI.view==='users')refreshUsers();},30000);
+addEventListener('online',()=>{NET.online=true;flush();sync();});
+addEventListener('offline',()=>{NET.online=false;safeRender();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES){flush();sync();}});
+
+/* ---- Installation och notiser ---- */
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;safeRender();});
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function enablePush(){
+  if(DEV.role==='dator')return toast('Datorer får inga notiser utanför appen');
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return toast(isIOS&&!standalone()?'Lägg först till appen på hemskärmen och öppna den därifrån.':'Notiser stöds inte i den här webbläsaren.');
+  try{
+    const perm=await Notification.requestPermission();if(perm!=='granted')return toast('Notiser är inte tillåtna för appen');
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(DB.vapid)});
+    if(await tryDirect('push.sub',{sub:sub.toJSON()},'Notiser är aktiverade på enheten')){DEV.push=true;persist();render();}
+  }catch(e){toast('Notiserna kunde inte aktiveras: '+e.message);}
+}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---- Enhetens anslutning ---- */
+V.setup=()=>{
+  if(SES&&DEV.token){return `${backBtn('settings')}<h1>Ändra enhetens roll</h1>
+    <p class="muted">Valet styr vilka notiser som visas utanför appen och vem som kan logga in. Ändringen sparas på servern.</p>
+    <div class="stack">${devRoleButtons(DEV.role,'setDevice')}</div>`;}
+  const st=UI.status,f=UI.form;
+  if(!st)return `<h1>Ansluter …</h1><p class="muted">Kontaktar servern.</p>${UI.msg?`<div class="banner warn">${IC.alert}<div><b>${esc(UI.msg)}</b></div></div>`:''}<button class="btn btn-sec" data-a="retryStatus">Försök igen</button>`;
+  if(st.err)return `<h1>Ingen kontakt</h1><div class="banner bad">${IC.alert}<div><b>Servern svarar inte.</b>${esc(st.err)}</div></div><button class="btn btn-primary" data-a="retryStatus">Försök igen</button>`;
+  if(!st.configured)return `<h1>Första start</h1>
+    <p class="muted">Systemet är tomt. Ange startkoden (den hemliga nyckeln i Workern) och skapa den första administratören.</p>
+    ${!st.secret?`<div class="banner bad">${IC.alert}<div><b>Den hemliga nyckeln saknas.</b>Lägg in HEMLIG_NYCKEL i Workern först.</div></div>`:''}
+    <section class="sec"><h3>Startkod</h3><input type="password" data-f="code" autocomplete="off" value="${esc(f.code||'')}" aria-label="Startkod"></section>
+    <section class="sec"><h3>Objekt</h3><input type="text" data-f="objekt" value="${esc(f.objekt||'')}" placeholder="T.ex. Lagret Norra 12" aria-label="Objektets namn"></section>
+    <section class="sec"><h3>Första administratören</h3>
+      <div class="field"><label class="lbl" for="s-u">Användarnamn (4 bokstäver + 4 siffror)</label><input id="s-u" type="text" data-f="u" maxlength="8" autocapitalize="characters" value="${esc(f.u||'')}" placeholder="ABCD1234"></div>
+      <div class="grid2"><div class="field"><label class="lbl" for="s-p">PIN-kod (6 siffror)</label><input id="s-p" type="password" inputmode="numeric" maxlength="6" data-f="pin" value="${esc(f.pin||'')}"></div>
+      <div class="field"><label class="lbl" for="s-p2">PIN-kod igen</label><input id="s-p2" type="password" inputmode="numeric" maxlength="6" data-f="pin2" value="${esc(f.pin2||'')}"></div></div></section>
+    <section class="sec"><h3>Den här enheten</h3><div class="stack">${devRoleButtons(f.role,'pickRole')}</div>
+      <input type="text" data-f="name" value="${esc(f.name||'')}" placeholder="Enhetens namn, t.ex. Kents dator" aria-label="Enhetens namn"></section>
+    <button class="btn btn-primary btn-big" data-a="doSetup">Starta systemet</button>`;
+  return `<h1>Anslut enheten</h1>
+    ${UI.msg?`<div class="banner warn">${IC.alert}<div><b>${esc(UI.msg)}</b></div></div>`:''}
+    <p class="muted">En arbetsledare eller administratör godkänner enheten med sitt användarnamn och sin PIN-kod. Enheten kommer sedan ihåg anslutningen.</p>
+    <section class="sec"><h3>1 · Vilken typ av enhet?</h3><div class="stack">${devRoleButtons(f.role,'pickRole')}</div>
+      <input type="text" data-f="name" value="${esc(f.name||'')}" placeholder="Enhetens namn, t.ex. Bevakning 1" aria-label="Enhetens namn"></section>
+    <section class="sec"><h3>2 · Godkänn</h3>
+      <div class="grid2"><div class="field"><label class="lbl" for="c-u">Användarnamn</label><input id="c-u" type="text" data-f="u" maxlength="8" autocapitalize="characters" value="${esc(f.u||'')}"></div>
+      <div class="field"><label class="lbl" for="c-p">PIN-kod</label><input id="c-p" type="password" inputmode="numeric" maxlength="6" data-f="pin" value="${esc(f.pin||'')}"></div></div></section>
+    <button class="btn btn-primary btn-big" data-a="doConnect">Anslut enheten</button>`;
+};
+function devRoleButtons(sel,action){
+  return ['bev','arb','dator'].map(r=>`<button class="btn ${sel===r?'btn-primary':'btn-sec'}" style="flex-direction:column;align-items:flex-start;text-align:left" data-a="${action}" data-v="${r}">
+    <span>${DEVN[r]}</span><small style="font-size:15px;font-weight:400;opacity:.85">${r==='bev'?'Alla roller kan logga in. Notis: rond ej startad.':r==='arb'?'Arbetsledare och administratör. Notiser: rond ej startad, avvikelse som kräver uppföljning.':'Arbetsledare och administratör. Inga notiser utanför appen.'}</small></button>`).join('');
+}
+async function loadStatus(){UI.status=null;render();try{UI.status=await api('/api/status',{auth:false});}catch(e){UI.status={err:e.message};}if(UI.view==='setup')render();}
+Object.assign(A,{
+  retryStatus:()=>loadStatus(),
+  pickRole:v=>{UI.form.role=v;render();},
+  doSetup:async()=>{const f=UI.form,u=(f.u||'').trim().toUpperCase();
+    if(!f.code)return toast('Ange startkoden');if(!/^[A-ZÅÄÖ]{4}[0-9]{4}$/.test(u))return toast('Användarnamnet ska vara 4 bokstäver och 4 siffror');
+    if(!/^[0-9]{6}$/.test(f.pin||''))return toast('PIN-koden ska vara 6 siffror');if(f.pin!==f.pin2)return toast('PIN-koderna är inte lika');if(!f.role)return toast('Välj enhetens typ');
+    try{const r=await api('/api/setup',{method:'POST',auth:false,body:{code:f.code,objekt:f.objekt,u,pin:f.pin,deviceRole:f.role,deviceName:f.name}});
+      DEV={token:r.device.token,id:r.device.id,role:r.device.role,name:r.device.name};persist();toast('Systemet är startat. Logga in.');await refreshUsers();go('users');}
+    catch(e){toast(e.message);}},
+  doConnect:async()=>{const f=UI.form;if(!f.role)return toast('Välj enhetens typ');if(!f.u||!f.pin)return toast('Ange användarnamn och PIN-kod');
+    try{const r=await api('/api/device/register',{method:'POST',auth:false,body:{u:f.u.trim().toUpperCase(),pin:f.pin,role:f.role,name:f.name}});
+      DEV={token:r.device.token,id:r.device.id,role:r.device.role,name:r.device.name};DB=emptyDB();persist();toast('Enheten är ansluten');await refreshUsers();go('users');}
+    catch(e){UI.form.pin='';toast(e.message);render();}},
+  installApp:async()=>{if(!INSTALL)return;INSTALL.prompt();try{await INSTALL.userChoice;}catch(e){}INSTALL=null;render();},
+  enablePush:()=>enablePush(),
+  testPush:()=>tryDirect('push.test',{},'Testnotis skickad'),
+  revokeDev:v=>{if(UI.confirm!=='rev:'+v){UI.confirm='rev:'+v;return render();}UI.confirm=null;tryDirect('device.revoke',{id:v},'Enheten är spärrad');},
+  syncNow:async()=>{await flush();await sync();toast(NET.online?'Synkad':'Ingen kontakt med servern');}
+});
+
+/* ================= v3: skarpa vyer och åtgärder ================= */
+function makeDev(f){
+  const d={id:uid()+uid(),no:'Skickas …',date:f.date,time:f.time,placeLabel:f.placeLabel,prec:f.prec||'',placeId:f.placeId||null,desc:f.desc,cause:f.cause||'',action:f.action||'',level:f.level,qline:f.qline||'',
+    by:f.by,t:f.t,runId:f.run?f.run.id:null,runName:f.run?f.run.name+' '+f.run.time:'',status:f.level==='follow'?'Öppen':'Stängd',closedBy:null,closedAt:null,closeNote:'',addenda:[]};
+  DB.devs.push(d);enqueue('dev.put',{dev:clone(d)});return d;
+}
+function header(){
+  const sub=`${esc(DB.settings.objekt||'Rondering')} · ${DEV&&DEV.role?DEVN[DEV.role]:'Ej ansluten'}`;
+  const q=Q.length,st=!NET.online?`<span class="chip bad">Offline${q?' · '+q:''}</span>`:q?`<button class="chip warn" data-a="syncNow" style="background:none;cursor:pointer">${q} ej skickade</button>`:'';
+  const right=SES?`${st}<button class="btn btn-sec btn-small" data-a="lock" aria-label="Lås appen">${IC.lock}<span class="sign">${esc(SES.u)}</span></button>`:
+    (DEV.token&&DEV.role!=='dator'?`<span class="chip ${keyOk()?'':'bad'}">${IC.key}${keyOk()?esc(DB.key.id||''):'Nyckel saknas'}</span>`:'');
+  return `<div class="brand">${MARK}<div><b>Rondering</b><small>${sub}</small></div></div>${right}`;
+}
+function installHint(){
+  if(standalone())return '';
+  if(INSTALL)return `<button class="btn btn-sec" data-a="installApp">${IC.phone}Installera appen</button>`;
+  if(isIOS)return `<p class="locknote">${IC.phone}Installera appen: tryck på Dela och välj Lägg till på hemskärmen.</p>`;
+  return '';
+}
+V.users=()=>{
+  const list=DB.login||[];
+  return `<h1>Vem loggar in?</h1>
+  <p class="muted">Välj ditt användarnamn och ange din PIN-kod.</p>
+  ${DB.flash?`<div class="banner info">${IC.pause}<div><b>${esc(DB.flash)}</b></div></div>`:''}
+  ${!NET.online?`<div class="banner warn">${IC.alert}<div><b>Ingen kontakt med servern.</b>Inloggning kräver uppkoppling.</div></div>`:''}
+  <div class="stack">
+    ${list.map(x=>`<button class="btn btn-user" data-a="pickUser" data-v="${esc(x.u)}"><span>${esc(x.u)}</span>${x.locked?`<span class="chip bad">${IC.lock}Spärrad</span>`:`<small style="font-size:14px;letter-spacing:.04em;color:var(--muted)">${ROLE[x.role]}</small>`}</button>`).join('')||'<p class="muted">Hämtar användare …</p>'}
+  </div>
+  ${DEV.role==='arb'||DEV.role==='dator'?`<p class="locknote">${IC.lock}Bevakning kan inte logga in på en ${DEV.role==='dator'?'dator':'arbetsledartelefon'}.</p>`:''}
+  ${installHint()}`;
+};
+const _pin=V.pin;
+V.pin=()=>{const u=(DB.login||[]).find(x=>x.u===UI.user)||{};
+  if(u.locked)return `${backBtn('toUsers','Byt användare')}<div class="uname">${esc(UI.user)}</div><div class="banner bad">${IC.lock}<div><b>Användarnamnet är spärrat.</b>För många felaktiga försök. Be en arbetsledare eller administratör låsa upp det.</div></div>`;
+  const saved=DB.users;DB.users=[{u:UI.user,locked:false}];try{return _pin();}finally{DB.users=saved;}};
+async function verify(){
+  if(UI.busy)return;UI.busy=true;UI.err='Loggar in …';render();
+  try{const r=await api('/api/login',{method:'POST',auth:false,login:true,body:{u:UI.user,pin:UI.pin}});
+    SES={u:r.u,role:r.role,token:r.token,exp:r.exp};DB.flash=null;persist();UI.busy=false;
+    await flush();await sync();go(pausedRun()?'paused':'home');}
+  catch(e){UI.busy=false;UI.pin='';if(e.status===423){const x=(DB.login||[]).find(y=>y.u===UI.user);if(x)x.locked=true;}UI.err=e.message;render();}
+}
+function acceptKey(raw){
+  const m=/^RNDKEY:([0-9]{4}-[0-9]{2}):(.+)$/.exec(String(raw).trim());if(!m)return toast('Okänd nyckel');
+  if(DB.key.id&&m[1]!==DB.key.id)return toast(`Nyckeln gäller ${m[1]}, men aktuell nyckel är ${DB.key.id}`);
+  DEV.keyId=m[1];DEV.keySecret=m[2];DEV.keyBad=false;persist();toast(`Månadsnyckel ${m[1]} inläst`);flush();go('home');
+}
+V.scan=()=>{
+  const key=UI.mode==='key',run=activeRun(),camOk=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+  let tests='';
+  if(TEST&&key&&DB.key.secret)tests=`<button class="btn btn-primary" data-a="simKey">Simulera skanning av nyckel ${esc(DB.key.id)}</button>`;
+  else if(TEST&&run)tests=[...new Set(run.visits.map(v=>v.placeId))].map(id=>{const p=place(id)||{};return `<button class="btn btn-sec" data-a="simScan" data-v="${esc(p.code)}">${esc(p.name)}</button>`;}).join('');
+  return `${backBtn(key?'home':'round')}
+  <h1>${key?'Läs in månadsnyckel':'Skanna koden'}</h1>
+  <p class="muted">${key?'Administratören visar en QR-kod på sin skärm. Rikta kameran mot den.':'Rikta kameran mot QR-koden eller streckkoden vid kontrollpunkten. Har telefonen en inbyggd skanner kan du skanna direkt.'}</p>
+  <div class="viewfinder">${camOk?'<video class="cam" id="cam" playsinline muted></video>':''}<div class="scan"></div><p id="camMsg">${camOk?'Startar kameran …':'Kameran kan inte användas här. Använd skannern eller skriv in koden.'}</p></div>
+  ${key?`<dl class="kv"><dt>Inläst nu</dt><dd>${keyOk()?esc(DB.key.id):'Ingen giltig nyckel'}</dd></dl>`:`
+  <div class="field"><label class="lbl" for="f-code">Skriv in koden</label>
+    <div class="inline"><input id="f-code" type="text" data-f="code" placeholder="T.ex. P02" autocomplete="off" autocapitalize="characters" value="${esc(UI.form.code||'')}"><button class="btn btn-sec btn-small" data-a="manualCode">Registrera</button></div>
+    <p class="muted" style="font-size:15px">Används om etiketten är skadad. Inmatningen syns i rapporten.</p></div>`}
+  ${tests?`<div class="test"><h3>Testläge</h3>${tests}</div>`:''}`;
+};
+async function startCam(){
+  const v=document.getElementById('cam'),msg=document.getElementById('camMsg');if(!v||CAM)return;
+  CAM={};
+  try{
+    let Det=window.BarcodeDetector;
+    if(!Det){if(msg)msg.textContent='Laddar kodläsaren …';({BarcodeDetector:Det}=await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.4/dist/es/ponyfill.js'));}
+    if(!CAM||UI.view!=='scan')return;
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    if(!CAM||UI.view!=='scan'){stream.getTracks().forEach(t=>t.stop());return;}
+    CAM.stream=stream;v.srcObject=stream;await v.play();if(msg)msg.textContent='';
+    const det=new Det({formats:['qr_code','code_128']});
+    CAM.timer=setInterval(async()=>{if(!CAM||CAM.busy)return;CAM.busy=true;try{const r=await det.detect(v);if(r.length){const val=r[0].rawValue;stopCam();if(navigator.vibrate)navigator.vibrate(60);onCode(val,'kamera');}}catch(e){}if(CAM)CAM.busy=false;},250);
+  }catch(e){if(msg)msg.textContent='Kameran kunde inte startas. Tillåt kameran för appen, eller använd skannern eller skriv in koden.';}
+}
+const _home=V.home;
+V.home=()=>{
+  let h=_home();
+  h=h.replace(/<div class="test"><h3>Testläge<\/h3>[\s\S]*$/,'');
+  const ar=runs().find(r=>r.status==='active'&&r.device&&r.device!==DEV.id);
+  const pre=(DEV.keyBad?`<div class="banner bad">${IC.key}<div><b>Servern godkände inte månadsnyckeln.</b>Läs in den nya nyckeln. Inget går förlorat, ändringarna skickas när nyckeln är inläst.</div></div><button class="btn btn-primary" data-a="loadKey">${IC.qr}Läs in månadsnyckel</button>`:'')
+    +(ar?`<div class="banner info">${IC.route}<div><b>${esc(ar.name)} ${esc(ar.time)} pågår på en annan enhet</b>Punkt ${Math.min(ar.idx+1,ar.visits.length)} av ${ar.visits.length}.</div></div>`:'')
+    +(!NET.online&&Q.length?`<div class="banner warn">${IC.alert}<div><b>${Q.length} ändringar väntar på uppkoppling</b>De skickas automatiskt när telefonen får kontakt.</div></div>`:'');
+  return pre+h;
+};
+function pushCfg(k,msg){return tryDirect('config.put',{k,v:DB[k]},msg);}
+V.userEdit=()=>{const f=UI.form,isNew=!f.orig;
+  return `${backBtn('users')}<h1>${isNew?'Ny användare':'Ändra '+esc(f.orig)}</h1>
+  <div class="field"><label class="lbl" for="f-u">Användarnamn</label><input id="f-u" type="text" data-f="u" value="${esc(f.u||'')}" maxlength="8" autocapitalize="characters" placeholder="ABCD1234" ${isNew?'':'readonly'}></div>
+  <div class="field"><label class="lbl" for="f-p">${isNew?'PIN-kod (6 siffror)':'Ny PIN-kod (lämna tomt för att behålla)'}</label><input id="f-p" type="password" inputmode="numeric" data-f="pin" value="${esc(f.pin||'')}" maxlength="6" autocomplete="new-password"></div>
+  <div class="field"><label class="lbl" for="f-r">Roll</label><select id="f-r" data-f="role">${['bev','arb','adm'].map(r=>`<option value="${r}" ${f.role===r?'selected':''}>${ROLE[r]}</option>`).join('')}</select></div>
+  <button class="btn btn-primary btn-big" data-a="saveUser">Spara</button>
+  ${!isNew&&f.orig!==SES.u?`<button class="btn btn-danger" data-a="delUser">${IC.trash}${UI.confirm==='user'?'Bekräfta: radera användaren':'Radera användaren'}</button>`:''}
+  <p class="locknote">${IC.lock}PIN-koden sparas bara krypterad på servern. En ny PIN-kod låser också upp användaren.</p>`;
+};
+V.keyAdmin=()=>DB.key.secret?`${backBtn('home','Startsidan')}<h1>Månadsnyckel</h1>
+  <p class="muted">Låt telefonerna skanna koden. Nyckeln ger enheten rätt att skicka ronder och avvikelser. Förra månadens nyckel fungerar tills den nya är inläst.</p>
+  ${DB.key.id!==monthKey()?`<div class="banner bad">${IC.key}<div><b>Nyckeln gäller ${esc(DB.key.id)}.</b>Skapa en ny nyckel för ${monthKey()}.</div></div>`:''}
+  <div class="qrbox">${QR.svg('RNDKEY:'+DB.key.id+':'+DB.key.secret,2)}</div>
+  <dl class="kv"><dt>Gäller</dt><dd>${esc(DB.key.id)}</dd><dt>Skapad</dt><dd>${esc(ymd(DB.key.at))} ${fmt(DB.key.at)}</dd></dl>
+  <button class="btn btn-sec" data-a="newKey">${UI.confirm==='key'?'Bekräfta: alla telefoner måste läsa in den nya nyckeln':'Skapa ny nyckel för '+monthKey()}</button>`
+  :`${backBtn('home','Startsidan')}<h1>Månadsnyckel</h1><p class="muted">Hämtar nyckeln från servern …</p>`;
+V.settings=()=>{const f=UI.form,devs=DB.devices||[];
+  const push=DEV.role!=='dator'?`<div class="stack" style="gap:8px">${DEV.push?`<p class="done-line">${IC.check}Notiser är aktiverade</p><button class="btn btn-ghost" data-a="testPush">Skicka testnotis</button>`:`<button class="btn btn-primary" data-a="enablePush">Aktivera notiser</button>`}
+    ${isIOS&&!standalone()?`<p class="muted" style="font-size:15px">På iPhone fungerar notiser bara när appen är tillagd på hemskärmen och öppnad därifrån.</p>`:''}</div>`:'<p class="muted" style="font-size:15px">Datorer får inga notiser utanför appen.</p>';
+  return `${backBtn('home','Startsidan')}<h1>Inställningar</h1>
+  ${can('adm')?`<section class="sec"><h3>Objekt</h3>
+    <div class="field"><label class="lbl" for="f-o">Objektets namn</label><input id="f-o" type="text" data-f="objekt" value="${esc(f.objekt)}"></div>
+    <div class="grid2"><div class="field"><label class="lbl" for="f-d">Rond-dygnet börjar</label><input id="f-d" type="time" data-f="dygnStart" value="${esc(f.dygnStart)}"></div>
+      <div class="field"><label class="lbl" for="f-l">Larm efter (minuter)</label><input id="f-l" type="number" min="5" max="180" data-f="lateMin" data-num value="${f.lateMin}"></div></div>
+    <button class="btn btn-primary" data-a="saveSettings">Spara</button></section>`:''}
+  <section class="sec"><h3>Den här enheten</h3>
+    <dl class="kv"><dt>Namn</dt><dd>${esc(DEV.name||'–')}</dd><dt>Roll</dt><dd>${DEVN[DEV.role]}</dd><dt>Nyckel</dt><dd>${DEV.role==='dator'?'Behövs inte':keyOk()?esc(DB.key.id):'Saknas'}</dd>
+      <dt>Server</dt><dd>${NET.online?'Ansluten':'Ingen kontakt'}${Q.length?` · ${Q.length} ej skickade`:''}</dd><dt>Version</dt><dd>${VERSION}</dd></dl>
+    ${push}
+    <button class="btn btn-sec" data-a="device">${IC.phone}Ändra enhetens roll</button>
+    <button class="btn btn-ghost" data-a="syncNow">Synka nu</button>
+    ${installHint()}</section>
+  ${devs.length?`<section class="sec"><h3>Anslutna enheter</h3><div class="list">${devs.map(d=>`<div class="li"><div class="t" style="font-size:16px">${d.revoked?IC.lock:IC.phone}</div><div class="n"><b>${esc(d.name||'Namnlös')}${d.id===DEV.id?' (den här)':''}</b><span>${DEVN[d.role]} · ansluten av ${esc(d.by)} · senast ${d.seen?esc(ymd(d.seen))+' '+fmt(d.seen):'–'}</span>${d.revoked?chip('Spärrad','bad'):''}</div>
+      <div class="acts">${!d.revoked&&d.id!==DEV.id?`<button class="btn btn-ghost btn-small" data-a="revokeDev" data-v="${esc(d.id)}">${UI.confirm==='rev:'+d.id?'Bekräfta spärr':'Spärra'}</button>`:''}</div></div>`).join('')}</div>
+    <p class="muted" style="font-size:15px">Spärra en telefon som har kommit bort. Den måste anslutas igen för att fungera.</p></section>`:''}`;
+};
+function retentionInfo(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-36);return{cutoff:monthKey(d),ready:[],blocked:DB.oldBlocked||[]};}
+function retention(){return retentionInfo();}
+function purgeMonths(){}
+async function doExport(m){
+  await ensureRange(m+'-01',m+'-31');
+  const{rs,ds}=monthData(m);if(!rs.length&&!ds.length)return toast('Månaden innehåller inga rapporter');
+  const files=exportFiles(m),folder='Rondering_'+m;let how='zip';
+  if(window.showDirectoryPicker){
+    try{const dir=await window.showDirectoryPicker({mode:'readwrite'}),sub=await dir.getDirectoryHandle(folder,{create:true});
+      for(const x of files){const fh=await sub.getFileHandle(x.name,{create:true}),w=await fh.createWritable();await w.write(x.text);await w.close();}how='mapp';}
+    catch(e){if(e&&e.name==='AbortError')return toast('Exporten avbröts');}
+  }
+  if(how==='zip'){const enc=new TextEncoder(),blob=makeZip(files.map(x=>({name:folder+'/'+x.name,data:enc.encode(x.text)})));
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=folder+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);}
+    catch(e){return toast('Nedladdning stöds inte här.');}}
+  await tryDirect('export.log',{month:m,how},how==='mapp'?`Mappen ${folder} är sparad`:`${folder}.zip är nedladdad. Packa upp och dra mappen till stickan.`);
+}
+const _exportView=V.exportView;
+V.exportView=()=>{
+  if(!UI.months){UI.months=[];api('/api/months').then(r=>{UI.months=r.months;safeRender();}).catch(()=>{});}
+  const all=[...new Set([...(UI.months||[]),...monthsWithData()])].sort().reverse();
+  const sel=UI.form.month||all.find(m=>m<monthKey())||all[0]||prevMonth();
+  if(UI.loadedM!==sel){UI.loadedM=sel;ensureRange(sel+'-01',sel+'-31').then(safeRender);}
+  const keep=monthsWithData;monthsWithData=()=>all;try{return _exportView();}finally{monthsWithData=keep;}
+};
+const _printCenter=V.printCenter;
+V.printCenter=()=>{const f=UI.form,k=f.from+'|'+f.to;if(UI.loadedR!==k&&f.from&&f.to){UI.loadedR=k;ensureRange(f.from,f.to).then(safeRender);}return _printCenter();};
+Object.assign(A,{
+  lock:async()=>{const r=activeRun();if(r){pauseRun(r);DB.flash=`${r.name} ${r.time} är pausad. Appen är låst.`;}save();await flush();api('/api/logout',{method:'POST'}).catch(()=>{});SES=null;persist();go('users');refreshUsers();},
+  pause:async()=>{const r=activeRun();pauseRun(r);DB.flash=`${r.name} ${r.time} är pausad. Appen är låst.`;save();await flush();api('/api/logout',{method:'POST'}).catch(()=>{});SES=null;persist();go('users');refreshUsers();},
+  doResume:()=>{const r=pausedRun();if(r.pausedBy!==SES.u)log(r,'takeover',{from:r.pausedBy});log(r,'resume',{reason:UI.form.reason.trim()});r.status='active';r.pausedBy=null;r.device=DEV.id;save();go('round');},
+  doAbort:()=>{const r=pausedRun();if(r.pausedBy!==SES.u)log(r,'takeover',{from:r.pausedBy});log(r,'abort',{reason:UI.form.reason.trim()});r.status='aborted';r.endedAt=now();r.device=DEV.id;save();go('report',{rid:r.id});},
+  setDevice:async v=>{if(await tryDirect('device.role',{id:DEV.id,role:v},`Enheten är nu ${DEVN[v].toLowerCase()}`)){DEV.role=v;persist();refreshUsers();A.settings();}},
+  doClose:()=>{const d=DB.devs.find(x=>x.id===UI.dev);d.status='Åtgärdad';d.closedBy=SES.u;d.closedAt=now();d.closeNote=(UI.form.note||'').trim();
+    enqueue('dev.close',{id:d.id,note:d.closeNote,t:d.closedAt});toast('Avvikelsen är åtgärdad');go('devView',{dev:d.id,back:UI.back,rid:UI.rid});},
+  doAddendum:()=>{const d=DB.devs.find(x=>x.id===UI.dev),a={id:uid()+uid(),t:now(),by:SES.u,text:UI.form.text.trim()};d.addenda.push(a);
+    enqueue('dev.addendum',{id:d.id,a});toast('Tillägget är sparat');go('devView',{dev:d.id,back:UI.back,rid:UI.rid});},
+  ackNotice:v=>{const n=DB.notices.find(x=>x.id===v);if(n&&!n.seen.includes(SES.u))n.seen.push(SES.u);enqueue('notice.ack',{id:v});render();},
+  unlockUser:v=>tryDirect('user.unlock',{u:v},`${v} är upplåst`),
+  editUser:v=>{const u=DB.users.find(x=>x.u===v);go('userEdit',{form:u?{orig:u.u,u:u.u,pin:'',role:u.role}:{u:'',pin:'',role:'bev'}});},
+  saveUser:async()=>{const f=UI.form,u=(f.u||'').trim().toUpperCase();
+    if(!/^[A-ZÅÄÖ]{4}[0-9]{4}$/.test(u))return toast('Användarnamnet ska vara 4 bokstäver och 4 siffror');
+    if((!f.orig||f.pin)&&!/^[0-9]{6}$/.test(f.pin||''))return toast('PIN-koden ska vara 6 siffror');
+    if(!f.orig&&DB.users.some(x=>x.u===u))return toast('Användarnamnet finns redan');
+    if(await tryDirect('user.put',{u,role:f.role,pin:f.pin||undefined},'Användaren är sparad'))go('users_admin');},
+  delUser:async()=>{if(UI.confirm!=='user'){UI.confirm='user';return render();}if(await tryDirect('user.del',{u:UI.form.orig},'Användaren är raderad'))go('users_admin');},
+  addCat:async()=>{const n=(UI.form.newCat||'').trim();if(!n)return;DB.cats.push({id:uid(),name:n});UI.form.newCat='';render();await pushCfg('cats');},
+  delCat:async v=>{DB.places.forEach(p=>{if(p.cat===v)p.cat='';});DB.cats=DB.cats.filter(c=>c.id!==v);render();await pushCfg('places');await pushCfg('cats');},
+  savePlace:async()=>{const f=UI.form;if(!(f.name||'').trim())return toast('Platsen behöver ett namn');
+    if(f.id){Object.assign(place(f.id),{name:f.name.trim(),where:(f.where||'').trim(),cat:f.cat||'',active:f.active!==false,code:f.code});}
+    else DB.places.push({id:uid()+uid(),pid:nextPid(),name:f.name.trim(),where:(f.where||'').trim(),cat:f.cat||'',code:newCode(),active:f.active!==false});
+    if(await pushCfg('places','Platsen är sparad'))go('places');},
+  copyRound:async v=>{const r=clone(DB.rounds.find(x=>x.id===v));r.id=uid()+uid();r.name+=' (kopia)';r.active=false;DB.rounds.push(r);render();await pushCfg('rounds','Kopian är skapad som inaktiv');},
+  saveRound:async()=>{const f=UI.form;
+    if(!(f.name||'').trim())return toast('Ronden behöver ett namn');
+    f.times=f.times.filter(Boolean);if(!f.times.length){f.times=[''];render();return toast('Ange minst en starttid');}
+    if(f.rule.type==='days'&&!(f.rule.days||[]).length)return toast('Välj minst en veckodag');
+    if(!f.visits.length)return toast('Lägg till minst ett platsbesök');
+    const bad=f.visits.findIndex(v=>!v.purpose.trim()||(v.check==='question'&&!v.q.trim()));
+    if(bad>=0)return toast(`Besök ${bad+1}: skriv syfte${f.visits[bad].check==='question'?' och fråga':''}`);
+    if(f.from&&f.to&&f.to<f.from)return toast('Slutdatum ligger före startdatum');
+    const r=clone(f);delete r._add;r.name=r.name.trim();
+    if(r.id){const i=DB.rounds.findIndex(x=>x.id===r.id);DB.rounds[i]=r;}else{r.id=uid()+uid();DB.rounds.push(r);}
+    if(await pushCfg('rounds','Ronden är sparad'))go('rounds');},
+  delRound:async()=>{if(UI.confirm!=='round'){UI.confirm='round';return render();}DB.rounds=DB.rounds.filter(x=>x.id!==UI.form.id);if(await pushCfg('rounds','Ronden är raderad'))go('rounds');},
+  newKey:async()=>{if(UI.confirm!=='key'){UI.confirm='key';return render();}const k=await tryDirect('key.new',{},'Ny nyckel skapad');
+    if(k&&k.id){DB.key=k;if(DEV.role!=='dator'){DEV.keyId=k.id;DEV.keySecret=k.secret;DEV.keyBad=false;}persist();go('keyAdmin');}},
+  saveSettings:async()=>{const f=UI.form;if(!(f.objekt||'').trim()||!f.dygnStart)return toast('Fyll i objekt och dygnsstart');
+    const v={objekt:f.objekt.trim(),dygnStart:f.dygnStart,lateMin:Math.max(5,+f.lateMin||30)};
+    if(await tryDirect('config.put',{k:'settings',v},'Inställningarna är sparade')){Object.assign(DB.settings,v);persist();render();}},
+  exportView:()=>go('exportView',{form:{}}),
+  forcePurge:async()=>{if(UI.confirm!=='purge'){UI.confirm='purge';return render();}UI.confirm=null;for(const m of (DB.oldBlocked||[]))if(!await tryDirect('purge.month',{m}))return;toast('Gamla månader är borttagna');},
+  doImport:async()=>{const P=UI.imp;if(!P)return;let nr=0,nd=0;
+    for(let i=0;i<Math.max(P.runs.length,P.devs.length);i+=20){const r=await tryDirect('import.put',{runs:P.runs.slice(i,i+20),devs:P.devs.slice(i,i+20)});if(!r)return;nr+=r.runs;nd+=r.devs;}
+    for(const m of P.months)await tryDirect('export.log',{month:m,how:'inläst'});
+    toast(`${nr} rondrapporter och ${nd} avvikelser är inlästa`);UI.imp=null;await sync();render();},
+  simScan:v=>onCode(v,'kamera'),
+  simKey:()=>acceptKey('RNDKEY:'+DB.key.id+':'+DB.key.secret)
+});
+
+/* ---------- Start ---------- */
+loadLocal();
+document.head.insertAdjacentHTML('beforeend','<style>'+PRINT_CSS+'</style><style id="printStyle"></style>');
+if(!DEV.token){UI={view:'setup',form:{}};render();loadStatus();}
+else{
+  const ar=activeRun();
+  if(ar&&!SES){const last=ar.events.at(-1);ar.events.push({t:now(),user:last&&last.user,type:'closed'});ar.status='paused';ar.pausedBy=last&&last.user;ar.pausedAt=now();DB.flash=`${ar.name} ${ar.time} pausades när appen stängdes.`;save();}
+  UI={view:SES?(pausedRun()?'paused':'home'):'users',form:{}};render();refreshUsers();if(SES){flush();sync();}
+}
+
+</script>
+</body>
+</html>
